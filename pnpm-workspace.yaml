@@ -1,0 +1,24 @@
+# pnpm 11 从 workspace 配置读取 overrides。
+# npmmirror 的 @babel/helpers@7.29.20 先于它需要的 @babel/types@^7.29.20 同步；
+# 固定在 7.29.19，待镜像补齐后可以移除此覆盖并重新安装。
+# pnpm 11：允许 esbuild 的安装脚本，明确拒绝 core-js 的纯提示性脚本。
+allowBuilds:
+  esbuild: true
+  core-js: false
+  core-js-pure: false
+
+overrides:
+  '@babel/helpers': 7.29.19
+  '@babel/types': 7.29.18
+  '@babel/parser': 7.29.18
+  '@babel/traverse': 7.29.18
+  # 与模板的 Vue 3.4.21 保持同一版本，避免间接依赖解析到尚未同步到镜像的 3.5.48。
+  '@vue/compiler-core': 3.4.21
+  '@vue/compiler-dom': 3.4.21
+  '@vue/compiler-sfc': 3.4.21
+  '@vue/compiler-ssr': 3.4.21
+  '@vue/reactivity': 3.4.21
+  '@vue/runtime-core': 3.4.21
+  '@vue/runtime-dom': 3.4.21
+  '@vue/server-renderer': 3.4.21
+  '@vue/shared': 3.4.21
