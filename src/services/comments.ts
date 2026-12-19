@@ -6,6 +6,8 @@ export interface CommentItem {
   id: string | number;
   postSlug: string;
   userId?: string | number | null;
+  /** `/api/comments` 的线上字段名；规整时映射为 userId，供本人评论与删除权限判断。 */
+  authorId?: string | number | null;
   authorName?: string | null;
   body?: string | null;
   content?: string | null;

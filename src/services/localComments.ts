@@ -75,11 +75,12 @@ export function normalizeServerComment(raw: unknown): CommentItem | null {
   const item = raw as Record<string, unknown>;
   if (item.id === null || item.id === undefined) return null;
   const nestedUser = item.user && typeof item.user === 'object' ? (item.user as Record<string, unknown>) : null;
+  const userId = item.userId ?? item.authorId ?? item.author_id ?? nestedUser?.id ?? null;
   return {
     ...(item as unknown as CommentItem),
     id: item.id as string | number,
     postSlug: typeof item.postSlug === 'string' ? item.postSlug : '',
-    userId: (item.userId ?? nestedUser?.id ?? null) as string | number | null,
+    userId: userId as string | number | null,
     authorName:
       typeof item.authorName === 'string'
         ? item.authorName
