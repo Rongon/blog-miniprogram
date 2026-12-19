@@ -1,104 +1,91 @@
 # Rongon 博客 · 微信小程序
 
-把 [Rongon 博客](https://www.nognor.com) 的内容用 **uni-app（Vue 3 + TypeScript + Vite 5）** 做成原生微信小程序。内容、项目资料和站点介绍都取自仓库里已有的真实材料；没有编造文章、项目或评论。
+把 [Rongon 博客](https://www.nognor.com) 的内容用 **uni-app（Vue 3 + TypeScript + Vite 5）** 做成原生微信小程序。内容、项目资料和站点介绍取自主仓库已有的真实材料；没有编造文章、项目或评论。后端继续复用主仓库 `Program2026` 的 Express + PostgreSQL，不另起服务。
 
 - 小程序 AppID：`wx58a6562315d85284`
 - 生产 API：`https://www.nognor.com`
-- 前端目录：`D:\FrontEnd\Program\blog-miniprogram`（Windows PowerShell 5.1、Node 24、pnpm 11）
-- 本仓库**不包含**任何 AppSecret、数据库密码、API Key 或 token。AppSecret 只能留在后端环境中。
+- 前端目录：`D:\FrontEnd\Program\blog-miniprogram`（Windows PowerShell 5.1、Node 24.14.1、pnpm 11.9.0、微信开发者工具 2.02.2612010 Stable）
+- 首版 `26c7219`，评论归属修复 `2124e73`。远端：`git@github.com:Rongon/blog-miniprogram.git`。
+- 本仓库**不包含** AppSecret、数据库密码、API Key、JWT 或登录 token。AppSecret 只留在后端 EdgeOne 环境变量。
 
 ## 快速开始
 
 ```powershell
 Set-Location D:\FrontEnd\Program\blog-miniprogram
 pnpm install
-pnpm test
 pnpm type-check
+pnpm test
 pnpm build:mp-weixin
 pnpm dev:mp-weixin
 ```
 
-- `pnpm dev:mp-weixin` 是持续监听构建，输出到 `dist/dev/mp-weixin`。仓库根目录的 `project.config.json` 把 `miniprogramRoot` 指向这里，所以微信开发者工具应导入**仓库根目录** `D:\FrontEnd\Program\blog-miniprogram`，而不是 `src`。
-- `pnpm build:mp-weixin` 输出 `dist/build/mp-weixin`。如果要单独导入构建产物，请导入该目录（构建器会在产物里生成带 AppID 的 `project.config.json`）。不要同时把根目录的 dev 输出和它混在一起。
-- 如果刚克隆还没运行过 dev，根目录配置指向的 `dist/dev/mp-weixin` 暂时不存在；先运行 `pnpm dev:mp-weixin`，或重新构建。不要因此手动创建空目录假装已构建。
-- 官方模板的依赖版本保留不变（`@dcloudio/*` 为 `3.0.0-5030920261208003`、Vue `3.4.21`、Vite `5.2.8`）。`pnpm-workspace.yaml` 只做了 pnpm 11 的构建脚本声明与 Vue 编译器版本对齐，重复安装应保持一致。
+- `pnpm dev:mp-weixin` 持续监听并输出到 `dist/dev/mp-weixin`。仓库根目录 `project.config.json` 把 `miniprogramRoot` 指向它；在微信开发者工具导入**仓库根目录** `D:\FrontEnd\Program\blog-miniprogram`。验证时运行的是 `dist/dev/mp-weixin`。
+- `pnpm build:mp-weixin` 输出 `dist/build/mp-weixin`，这是发布构建；导入或上传时不要与 dev 输出混用。还没运行过 dev 的全新克隆没有 `dist/dev/mp-weixin`，先构建或改导入 `dist/build/mp-weixin`。
+- 依赖沿用官方 Vue 3 + TS 模板的固定版本：`@dcloudio/* 3.0.0-5030920261208003`、Vue `3.4.21`、Vite `5.2.8`。不盲目取 npm 的 `latest`（当前是 Vue 2 线）或 `vue3` 的 alpha 标签；`.dcloudio` 的该组版本是模板实际使用的构建线。
+- 改 API 基地址用于临时联调时，在构建前设 `VITE_API_BASE`；不设则走 `https://www.nognor.com`。本地非 HTTPS/localhost 只可能在开发者工具勾选“不校验合法域名”下用，真机不可依赖这个开关。
 
-### 开发者工具里要打开的项目设置
+### 微信开发者工具与平台配置
 
-1. 导入根目录后确认 AppID 为 `wx58a6562315d85284`。
-2. 微信公众平台 → 开发管理 → 开发设置 → 服务器域名 → **request 合法域名** 加入 `https://www.nognor.com`。AI 流式回复用的是 `wx.request`，不需要额外加 socket 域名。后台是否已配置、是否已备案/证书有效，需要在微信公众平台现场确认。
-3. 仓库里的 `project.config.json` 和 `src/manifest.json` 目前带 `urlCheck: false`，目的只是让开发者工具可以先在“不校验合法域名”状态下联调。**真机预览/体验版/正式版仍然受合法域名限制**，不能把 `urlCheck: false` 当成绕过办法；发布前请配置合法域名，并在工具中启用域名校验做一次完整回归。
-4. 想改 API 地址用于本地联调，在构建前设置环境变量 `VITE_API_BASE`（例如指向本机 API）。默认不设置时永远走 `https://www.nognor.com`。真机不能访问电脑上的 `localhost`，且非 HTTPS/未登记域名会被拒绝；本地联调只适合工具里临时验证。
+1. 导入项目根目录，AppID 为 `wx58a6562315d85284`；仓库的 `project.config.json` / `src/manifest.json` 带 `urlCheck:false` 仅用于本机联调。
+2. 真机预览、体验版、正式版前，在微信公众平台 → 开发管理 → 开发设置 → 服务器域名，把 `https://www.nognor.com` 加入 **request 合法域名**，再在合法域名开启状态下完整回归。AI 回复用 `wx.request({enableChunked:true})`/`onChunkReceived`，不依赖 WebSocket 域名。**本仓库无法验证微信公众平台上的该配置当前是否已填，也未做真机验收。**
+3. 后端变量 `WECHAT_APPID`、`WECHAT_APP_SECRET` 和数据库迁移由主仓库 `Program2026` 管理，说明见 `Program2026/docs/wechat-miniprogram.md`。AppSecret 不写入任何前端文件或聊天内容。
 
-## 已实现内容
+## 已实现内容与当前验证口径（2026-12-19 晚）
 
-| 模块 | 实现与数据来源 | 当前验证口径 |
+| 模块 | 实现与来源 | 现状、证据与未覆盖项 |
 | --- | --- | --- |
-| 原生五栏 tabBar | 首页、文章、项目、关于、我的；图标在 `src/static/tabbar`，由脚本从内联 SVG 生成 | `type-check` 与构建通过，`dist` 的 `app.json` 与图标文件静态检查；尚未在微信工具里点按目测 |
-| 首页 | 真实站点介绍、欢迎语、最近文章、AI 助手入口 | 编译通过；运行态 UI 未验证 |
-| 文章列表与筛选 | 按标签和关键词筛选，保留真实文章元数据；空筛选结果给提示 | 编译通过；筛选交互未在工具里运行验证 |
-| 文章详情 | 元数据、封面、正文、上下篇、相关文章；评论为独立区 | 编译通过；页面运行态未验证 |
-| Markdown 渲染 | 自写解析器输出纯 `<view>/<text>` 组件：标题、段落、加粗、斜体、删除线、行内代码、引用、有序/无序列表、代码块、表格、图片、分隔线。代码块等宽并带复制按钮；外链点击复制后在浏览器打开，不假装能直开网页；危险协议被过滤；原始 HTML 按文字展示。**不使用 `v-html`、DOM 或 `document`** | 解析单测与 9 篇真实语料测试通过；WXML 渲染效果待工具/真机确认 |
-| 主题 | 暖米白纸感与深色主题，在“我的”页用开关切换并持久化；同步原生导航栏、窗口背景与 tabBar 样式（`uni.setNavigationBarColor` / `setBackgroundColor` / `setTabBarStyle`） | 编译通过；原生栏颜色与对比度待实机确认 |
-| 项目 | 真实项目列表与详情；内容取自 Web 的 `data/projects.ts`（当前真实数据为 1 个项目，未凑数）。外链复制到剪贴板并提示，不直接 `navigateTo` 外部网页 | 编译通过；复制与外链未真机验证 |
-| 关于 / 我的 | 关于页展示真实技术栈、技能、时间线与个人定位；我的页有登录态、昵称设置/修改、主题开关、退出登录；本地待同步评论草稿的恢复/放弃在文章详情评论区；**没有头像上传或头像展示** | 编译通过；运行态未验证 |
-| 微信登录与昵称 | 仅用户点击“微信登录”时调用 `uni.login({ provider: 'weixin' })`；`POST /api/auth/wechat/login` body `{ code }`（一次性 code）→ `{ token, user }`。token 存 uni storage，后续带 `Authorization: Bearer <token>`；启动时若本地有 token 用 `GET /api/auth/me` 校验，401 清登录态。昵称用官方 `<input type="nickname">`，由用户自填确认，**不调用 getUserProfile 冒充获取真实昵称/头像**。`PUT /api/auth/me` body `{ name }` → 新 `{ token, user }` 并替换旧 token。前端校验对齐后端：trim → NFC → 1–24 个 Unicode 码点 → 拒绝控制字符 → 8 个禁止词。 | 类型/构建通过，已查编译产物 `pages/mine/mine.wxml` 的 `type="nickname"`（最终产物含绑定的 input/confirm/blur）；真实 code 登录、后台域名与昵称快捷填入未在真机验证 |
-| 评论 | `GET /api/comments?post=slug` 加载，空态/加载中/错误重试；未登录显示登录入口；已登录但无有效昵称先引导去“我的”设置；1–1000 字，前端用与 Web/服务端同一份 8 词禁止词表做空白归一预检；30 秒限流由服务端判定并映射提示。发布时保留 `clientId`：相同用户、相同正文重试复用，改内容或换账号才换键；先乐观显示，失败移除回滚并保留本机待同步草稿供重试/放弃，不伪造成功评论；200 幂等返回按 id 去重。只对属于自己的评论显示删除并经确认，调用 `DELETE /api/comments/:id`。错误映射 `RATE_LIMITED/BANNED/TOO_LONG/UNAUTHORIZED/FORBIDDEN` 等。 | 编译通过；真实评论接口、乐观回滚、幂等、删除授权未在工具/真机运行验证；无预置/伪造评论 |
-| AI 助手 | `POST /api/ai/chat`，匿名 JSON `{ messages }`；只带最近 10 条历史（5 轮）且单条最多 2000 字；`uni.request`/`wx.request` `enableChunked: true` + `onChunkReceived` 接收 ArrayBuffer，自写增量 UTF-8 解码与 SSE 事件解析，处理多字节字符/CRLF 跨 chunk、`data: [DONE]`、`choices[].delta.content`；支持停止生成（abort）、清空会话、错误中文提示（`RATE_LIMITED`/`NOT_CONFIGURED`/`UPSTREAM` 等）与 Markdown 展示。对 `onChunkReceived` 不触发的环境，用 `success` 返回的完整字符串/ArrayBuffer 或非流式 `choices.message.content` 兜底；空回答报错。 | SSE 解码/协议单测 23/23、AI 服务模拟请求单测 18/18 通过；真实 SSE 在微信工具/真机上的分块行为未验证 |
-| 网络层 | `src/services/http.ts` 用 `uni.request` 统一封装，`data` 传对象由适配器序列化，不双重 JSON；默认生产 base；处理 401、超时、网络失败、非 JSON 响应与中文错误；不依赖浏览器 fetch/XHR 或 CORS | 类型/构建通过；真实请求未做端到端验证 |
-| 加载/空/错误 | 评论、AI 对话、无效项目/文章参数等路径有状态提示或重试；本地文章/项目数据不经过网络，因此不是每次进页面都显示“加载中” | 编译通过；各分支未逐一真机目测 |
+| 五栏 tabBar | 微信原生 tabBar：首页、文章、项目、关于、我的；图标在 `src/static/tabbar` | **开发者工具运行态通过**：5 个 tab 与项目详情/文章详情/登录页/聊天页共 8 个页面打开并截图（归档于 `docs/verification/`：`home.png`、`articles.png`、`articles-search.png`、`project.png`、`about.png`、`mine.png`、`article.png`、`ai-live.png` 等）。未真机目测 |
+| 首页 | 真实站点介绍、最近文章、AI 助手入口 | **工具目测通过**：`home.png`（414×896）。数据为真实 9 篇文章、1 个项目 |
+| 文章列表与筛选 | 标题/摘要/标签搜索、技术/旅行分类与标签 chips、结果计数、空态、清除筛选 | **工具实测通过**：文章页显示 9 篇；输入 `TypeScript` 显示“找到 1 篇匹配…的文章”和 1 张卡片（`articles-search.png`）；空结果和清除恢复在自动化脚本中走通。各标签组合未逐一点击 |
+| 文章详情 | 元数据、封面、正文、上下篇、相关文章，评论为独立区 | **工具运行态通过**：`article.png` 首屏正确；正文/代码块/表格等深层样式未全部人工逐屏核对 |
+| Markdown 渲染 | 自写解析输出 `<view>/<text>`，覆盖标题、段落、强调、删除线、行内代码、引用、列表、代码块、表格、图片、分隔线、安全链接；危险协议过滤，原始 HTML 按文字；**无 `v-html`、`document`** | Node 单测 + 9 篇真实语料 **6/6** 通过；文章详情首屏在工具中显示正确。复制代码、表格横向滚动、图片预览未逐一交互验收 |
+| 主题与“我的” | 暖米白/深色，主题开关，持久化；同步原生导航栏、窗口背景、tabBar | **工具实测通过**：`mine.png` → 切深色 `mine-dark.png` → 进文章页 `articles-dark.png` 深色及 tabBar/导航栏保持；切回浅色恢复。iOS/Android 真机与系统自动模式未验收 |
+| 项目 / 关于 | 真实项目列表和详情（当前 1 个项目），关于页真实技术栈、技能、时间线；外链只复制后由用户打开 | **工具目测通过**：`projects.png`、`project.png`、`about.png`。外链复制/剪贴板反馈未逐一真机验收 |
+| 微信登录 | 用户点击才调 `uni.login({provider:'weixin'})`；`code` → `POST /api/auth/wechat/login` → 本站 Bearer JWT，存 `nognor:auth:v1`；启动 `GET /api/auth/me` 校验；401 清态 | **工具真实登录通过**：AppID `wx58a6562315d85284`；后台已部署 `e9b8a7a`；真实微信 code 换 token 成功，`login.mjs` 验证存储有 token 且 `user.login='微信用户'`、`avatarUrl=''`。过期、网络失败与退出登录的真实后台交互未全部覆盖 |
+| 昵称（无头像） | 仅登录后显示昵称面板；官方 `<input type="nickname">` 由用户手填/确认，`PUT /api/auth/me {name}` 返回新 token+user 并替换；1–24 码点、trim/NFC、控制字符与禁词校验前后端一致；不调用 `getUserProfile`、不 `chooseAvatar`、不展示/上传头像 | **工具实测通过**：25 字被拦（`nickname-too-long.png`）；保存“Rongon读者”和最终“Rongon的小程序读者”成功（`nickname-saved.png`、`nickname-updated.png`），重进后保留。手机键盘快捷填入未验收 |
+| 评论 | `GET ?post=slug`、`POST {postSlug,body,clientId}`、`DELETE /:id`；乐观显示、失败回滚并保留本机待同步草稿；200 幂等去重；1–1000 字、8 词禁词预检、服务端 30 秒限流；自己评论显示“我/删除”，先确认再删 | **工具真实端到端通过**：公开页原有 1 条 `Rongon:123`；真登录→昵称→发表一条32字测试评论→公开 API 变2条→重进文章页仍显示“我”和删除（`comment-own-after-fix.png`）→点删除弹原生确认（`delete-modal-open.png`）→确认分支真实 DELETE→UI 剩1条，公开 API 回到仅 `Rongon:123`，测试评论已清理。**修复了重新进入后 `authorId` 未映射导致删除入口消失的 bug（`2124e73`）**。原生弹窗按钮无法由 DevTools 自动化直接点，测试通过 mock `showModal` 返回 confirm 后执行真实 DELETE；真人手指点按与弱网/超时/限流UI未在工具全部重现 |
+| AI 助手 | `/api/ai/chat` 匿名 `{messages}`，仅最近10条/单条≤2000字；`uni.request enableChunked` + `onChunkReceived`，自写 UTF-8 增量解码与 SSE；停止、清空、错误中文提示、Markdown 显示；不能分块时用完整响应/非流式兜底 | **真实线上请求通过，逐字流未确认**：点击建议问题后线上返回并显示完整回答（`ai-live.png`）；SSE 23/23、AI 服务模拟 18/18 通过。工具未确认 `onChunkReceived` 实际逐字增量；停止/限流错误 UI 待真机核验 |
+| 网络层 | `src/services/http.ts` 用 `uni.request` 封装 GET/POST/PUT/DELETE，统一超时/网络错误/401/非 JSON 处理，不依赖浏览器 DOM/fetch | type-check、构建通过；登录、昵称、评论、AI 已发出真实 HTTPS 请求。其它异常分支部分仅单测 |
+| 加载/空/错误 | 文章筛选空态、评论/聊天加载和错误重试、无效文章/项目参数提示 | 筛选空态与清除在工具走通；其余分支未逐一人手验收 |
 
-### 评论接口与幂等说明
+### 评论接口、归属与幂等说明
 
-- 列表：`GET https://www.nognor.com/api/comments?post=<slug>` → `{ comments }`。
-- 新建：`POST /api/comments`，带 Bearer，JSON `{ postSlug, body, clientId }` → 201 或幂等 200 `{ comment }`。`clientId` 由本机生成；网络结果不明时同一份草稿重试会复用同一 key，直到服务端确认成功或用户修改/放弃。
-- 删除：`DELETE /api/comments/:id`，带 Bearer → 204。
-- 本机“待同步”只在 uni storage（`nognor:pending-comments:v1`）中保存还没拿到服务端确认的草稿，用于失败后恢复；不是公开评论数据。公开评论列表始终来自 `GET /api/comments`。
-- 禁止词是提交前提示，**不是安全边界**。客户端可被绕过，最终必须由服务端拦截；小程序端词表与 `Program2026/src/data/bannedWords.ts`、`Program2026/cloud-functions/api/lib/validation.js` 保持一致。若以后改词，需要三处一起改。
+- `GET /api/comments?post=<slug>` → `{ comments }`，每条字段 `id`、`postSlug`、`authorId`、`authorName`、`body`、`createdAt`、`clientId`。后端字段是 **`authorId`**；`src/services/localComments.ts` 的 `normalizeServerComment` 将其映射为内部 `userId` 供 `isOwnComment` 判断。
+- 新建 `POST /api/comments`，Bearer，JSON `{ postSlug, body, clientId }` → 201 或幂等 200 `{ comment }`。`clientId` 由本机生成；同用户同正文重试复用同键，改内容/账号才换键。结果未知时只把 pending 放 `nognor:pending-comments:v1` 供恢复/放弃，不伪装成公开评论。
+- 删除 `DELETE /api/comments/:id`，Bearer → 204；仅作者本人。原 Web 评论仍显示、可读。
+- 禁词是前端预检，不是安全边界。小程序词表必须与 `Program2026/src/data/bannedWords.ts`、`Program2026/cloud-functions/api/lib/validation.js` 保持一致；服务端最终拦截。
+- 昵称改动用 `PUT` 而非 `PATCH`，因为微信 `wx.request` 的可靠方法集合不含 `PATCH`；Express 同 handler 同时保留 PUT/PATCH 给其它前端。
 
-### 为什么昵称用 `PUT /api/auth/me`
+## 数据与真实素材
 
-前端统一只封了 GET/POST/PUT/DELETE，避免使用 PATCH：微信小程序的 `wx.request` 对 `PATCH` 的支持并不可靠/不在官方支持的方法列表里。后端已提供 `PUT /api/auth/me` 与 `PATCH /api/auth/me` 同一 handler，所以小程序用 `PUT`，成功返回的新 token 会立即替换本地旧 token。README 与 `src/stores/auth.ts`、`src/services/http.ts` 的注释应同步维护。
+- `node scripts/extract-content.mjs` 从主仓库 `Program2026/content/posts/*.md` 提取 frontmatter 与正文到 `src/data/posts.generated.ts`；当前 **9 篇**，正文 **24,880 字符**（解析统计：段落195、表格10、图片23、标题63、列表19、代码24）。内容与图片路径是真实数据，不手写假文章。
+- `scripts/prepare-assets.cjs` 从 Web 项目已有依赖/素材准备小程序更稳的 JPG：封面6、照片15、技术图7，共28张 JPG，另10张 tabBar PNG。生成产物随源码提交；正常构建不依赖 Web 的 `node_modules`，仅重新提取时需要同级 `Program2026`。
+- `src/data/site.ts`、`src/data/projects.ts` 取自 Web 的真实站点/项目材料（1 个项目）。文章内站内链接可跳小程序页面，外链与锚点走复制/说明，不强行导航外站或打开 web-view。
 
-## 数据与资源提取
-
-- 运行 `node scripts/extract-content.mjs` 生成 `src/data/posts.generated.ts`。脚本只读 `Program2026/content/posts/*.md` 的 frontmatter 和正文（真实来源，不依赖 Web 构建结果或手写假文章），替换成本地海报/照片路径并按日期倒序写入。
-- 当前共 **9 篇**文章：`first-screen-30mb-to-1mb`、`preload-ab-test`、`one-deploy-two-sites`、`lighthouse-50-reports`、`types-saved-me-four-times`、`vite-plugin-markdown`、`optimistic-comment-update`、`coastline`、`dark-mode-is-not-inverting`。解析语料统计正文合计 24,880 字符，包含标题/段落/代码块/列表/表格/图片等真实结构。
-- `scripts/prepare-assets.cjs` 从只读 Web 项目的 `node_modules/sharp` 把原 WebP 转成小程序更稳的 JPG 并放到 `src/static/media`：封面 6 张、照片 15 张、技术图 7 张，共 28 张；另有 10 张 tabBar PNG 图标。没有复制 STSong 大字库或未使用的 hero 大图。正文引用统一改为 `/static/media/...` 绝对路径。
-- 生成后的文章数据与静态资源已提交/随源码保存，正常构建不需要再次读 Web 项目；只有重新提取内容或准备素材时才需要同级的 `Program2026`。
-- `src/data/site.ts` 是站点介绍/技术栈/时间线等真实文案，`src/data/projects.ts` 是真实项目资料（1 个）。文章正文中的站内 Markdown 链接若指向 `/pages/...` 会在小程序内跳转；其它外链复制，锚点目前只提示手动滚动查找（未做锚点跳转）。
-
-## 验证记录（2026-12-19，本机 Windows）
-
-以下均为在本目录实际运行并通过的结果：
+## 验证记录（2026-12-19，Windows）
 
 ```text
 pnpm test
-  PASS … 23/23 passed (test-sse)        — 自写 UTF-8 增量解码与 SSE 解析（Node 单测）
-  PASS … 18/18 passed (test-ai)         — AI 请求契约、校验、流式/兜底/错误/中止（模拟 wx.request）
-  PASS … 6/6 passed (test-markdown)     — Markdown 解析、安全过滤、9 篇真实语料
-pnpm type-check                          — 退出码 0，无诊断
-pnpm build:mp-weixin                     — Compiler version: 5.39（vue3）；DONE Build complete.
-                                          输出 dist/build/mp-weixin
+  PASS 23/23 test-sse      自写 UTF-8 增量解码、SSE 分片/换行/[DONE]/错误/中止
+  PASS 18/18 test-ai       AI 请求契约、校验、流式/兜底/错误（wx.request 为模拟）
+  PASS 6/6 test-markdown   Markdown 解析、安全过滤、9 篇真实语料
+pnpm type-check            通过（vue-tsc --noEmit）
+pnpm build:mp-weixin       通过，输出 dist/build/mp-weixin
 ```
 
-`pnpm test` 中 Node 直接加载 `.ts` 会打印 `MODULE_TYPELESS_PACKAGE_JSON` / `ExperimentalWarning`，是测试运行方式的警告，不是失败。三套测试是 Node 级逻辑单测（AI 的 `wx.request` 为模拟），**不等于微信运行时集成测试**。构建后的静态检查会核对页面清单、tabBar 图标、图片、产物中的 `type="nickname"`/`bindblur`、`enableChunked` 以及无 `v-html` 等，但这些也只是构建产物检查。
+后端最终复跑：`pnpm test:api` **9 项通过 / 0 失败**（本机 mock 微信/数据库，不同于真微信）；`pnpm typecheck` 通过。真实生产端到端以本 README 上表与截图为准。Node 直接跑 `.ts` 的 `ExperimentalWarning`/`MODULE_TYPELESS_PACKAGE_JSON` 是运行方式警告，不是失败。
 
-### 尚未验证、需要接手者在微信开发者工具/真机确认的风险
+### 尚未验证 / 真机前必须确认
 
-1. **真实接口端到端**：开发工具里用真实微信账号点击登录，确认 `wx.login` 的 code 到 `/api/auth/wechat/login` 成功、token 恢复/过期清理、保存昵称后 `PUT /api/auth/me` 返回的新 token 生效；这些依赖线上 API 与合法域名配置，未在本次纯前端环境里跑过。
-2. **AI SSE 实际分块**：`wx.request({ enableChunked: true })` 与 `onChunkReceived` 在开发者工具、不同基础库版本、iOS/Android 真机上的触发频率/是否触发可能不同；代码已做 ArrayBuffer 自解码和完整响应兜底，但仍需现场看是否逐字流出、是否重复/丢字、停止生成是否真正 abort、`[DONE]` 后是否正确收尾、429/UPSTREAM 错误是否显示中文。
-3. **`<input type="nickname">`**：编译产物确认是官方昵称输入类型，且同时监听 input/confirm/blur 兜底；但微信开发者工具与真机上“键盘上方昵称快捷填入”是否触发 `input`、字数限制 `maxlength="-1"` 是否合适、控制字符/emoji 计数与后端一致，需要实测。当前校验按 Unicode 码点计 emoji 字数，后端仍为准。
-4. **原生 tabBar 与主题**：5 个图标、未选中/选中颜色、深色模式下 `uni.setTabBarStyle`/导航栏颜色和安全区在不同机型上的表现未真机目测；页面顶部/底部安全区用 CSS `env(safe-area-inset-*)`，没有条件测试刘海/手势条设备。
-5. **Markdown 组件的 WXML 样式**：自写组件已在逻辑和真实语料层测试，但嵌套 `<text>` 富文本、表格横向滚动、长代码块横向滚动、图片 `mode="widthFix"`/预览、大段文字截断、深色主题颜色对比需工具/真机目测。未使用 `rich-text` 或 `v-html`。
-6. **评论交互**：真实发送/取消/删除、网络超时后乐观条目回滚、本机待同步草稿恢复/放弃、同一个 `clientId` 重试返回 200 时是否去重、只对自己评论显示删除，需工具里用测试账号实测。若在工具中误发真实评论，会真的落库，请自行清理；本次没有发送任何评论。
-7. **静态资源**：28 张 JPG 与 10 张 tabBar PNG 已复制并随构建；图片在真机上的加载与包体（当前构建约 1.5 MB 级）需在工具“代码依赖分析”确认，尤其后续若新增图片。
-8. **域名/发布设置**：`urlCheck: false` 只用于工具联调。上线前必须配置 `https://www.nognor.com` request 合法域名并验证真机；微信后台隐私协议、小程序类目等平台侧配置不在仓库代码内。
+1. **真机与平台**：没有用手机扫码预览，也没有体验版/正式版上传审核；`request` 合法域名、隐私保护指引、类目与手机端登录是否通过均需所有者在微信公众平台确认。工具 `urlCheck:false` 不代表真机通过。
+2. **AI 增量流**：真实线上 AI 完整回答已显示，但开发者工具自动化中未能证明每个 chunk 触发 `onChunkReceived`；逐字、停止、移动网络/弱网需真机看。SSE 单测只验证解析和请求逻辑。
+3. **原生交互细节**：昵称键盘的微信昵称快捷填入、长昵称换行、真实手指确认“删除”、代码复制/图片预览/表格滚动、剪贴板外链提示在真机上的体验未逐一验收。删除确认 UI 已显示截图，确认回调分支通过 mock 布尔结果 + 真实 DELETE 验证。
+4. **原生外观**：深色切换/持久化/工具截图已过；不同 iOS/Android 的安全区、字体、系统深色跟随、原生 tabBar 颜色仍需真机确认。
+5. **错误与弱网**：后端 30 秒限流和幂等逻辑有后端/前端单测；本机工具未模拟弱网超时恢复、真实限流 429 的 UI、JWT 过期的清除流程。工具测试中发表评论、删除评论都真实落库，测试后已删除本次测试数据，原有 `Rongon:123` 未动。
+6. **构建资源体积**：`dist/build/mp-weixin` 包体与主包/图片压缩未在真机“代码依赖分析”最终复核；上表只证明当前 dev 工具运行成功。
 
 ### 明确没做的边界
 
-- 没有头像上传/头像显示，也没有用 `getUserProfile` 拿匿名头像昵称冒充真实资料。
-- 没有“我的评论”列表页；我的页面提供的是登录态、昵称设置/修改与退出，本地未同步评论草稿只在文章详情评论区恢复或放弃。用户要求的“我的评论或退出”按退出与登录态交付。
-- 没有 web-view 或直接打开外链的能力；外链复制到剪贴板后由用户自行在浏览器打开，锚点跳转未实现。
-- 没有服务端代码、数据库、微信公众平台后台配置或 Git 提交变更；前端不持有任何密钥。后端接口约定以本次对接的精确契约和后端现网为准。
-- 没有做分享卡片、订阅消息、支付、上传图片、音频/视频、离线全文缓存、完整搜索分词等；文章与项目为本地真实数据，离线也能读，但评论/AI 需要网络。
+- 不做头像上传、展示或读取微信头像/昵称；只用用户自填昵称。无独立“我的评论”列表页，提供登录态/退出、昵称、主题与本人评论删除。
+- 不做 web-view、支付、订阅消息、图片/音视频上传、离线全文缓存、分享卡片、完整搜索分词；文章与项目本地可读，评论/AI 需网络。
+- 真机预览/体验版/正式版发布是所有者侧操作，未在本轮冒称完成；本机不需要 AppSecret 或 token 写进仓库。
