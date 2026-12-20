@@ -18,7 +18,7 @@ pnpm build:mp-weixin
 pnpm dev:mp-weixin
 ```
 
-- `pnpm build:mp-weixin` 输出 `dist/build/mp-weixin`（发布构建）；`pnpm dev:mp-weixin` 输出 `dist/dev/mp-weixin` 并监听。微信开发者工具导入目录时不要混用 dev/build。
+- 小程序只有一份产物 `dist/dev/mp-weixin`：日常用 `pnpm dev:mp-weixin` 持续编译并监听；要冻结发布包时停掉 watcher、跑 `pnpm build:mp-weixin`，仍然写同一个目录。**不再生成 `dist/build` 或第二份产物**，历史版本交给 Git，发布与否看是否上传。
 - 依赖固定为 `@dcloudio/* 3.0.0-5030920261208003`、Vue `3.4.21`、Vite `5.2.8`。
 - 本地联调可在构建前设 `VITE_API_BASE`；默认 `https://www.nognor.com`。
 - 仓库 `project.config.json` 的 `urlCheck:false` 只适用于开发者工具联调；真机需在微信公众平台把 `https://www.nognor.com` 加入 request 合法域名。本仓库无法核实公众平台配置。
@@ -59,8 +59,10 @@ pnpm test                   63/63 通过
   test-sse                  23/23
   test-ai                   18/18
   test-markdown              6/6   （含 9 篇真实语料）
-pnpm run build:mp-weixin    通过，输出 dist/build/mp-weixin
+pnpm run build:mp-weixin    通过，唯一输出 dist/dev/mp-weixin
 ```
+
+2026-12-20 19:49 复核：`dist/build` 已删除，`dist/` 下只保留 `dev/mp-weixin` 这一个编译目录；新的 `pnpm dev:mp-weixin` 与 `pnpm build:mp-weixin` 都写这一目录，后者验证通过（`app.wxss` 3807 bytes），随后已恢复开发监听。
 
 微信开发者工具（桌面模拟器）在**本轮最终构建**上的核对：
 

@@ -4,8 +4,8 @@
   "private": true,
   "description": "Rongon 博客的 uni-app 微信小程序",
   "scripts": {
-    "dev:mp-weixin": "uni -p mp-weixin",
-    "build:mp-weixin": "uni build -p mp-weixin",
+    "dev:mp-weixin": "node scripts/run-uni.mjs dev",
+    "build:mp-weixin": "node scripts/run-uni.mjs build",
     "type-check": "vue-tsc --noEmit",
     "test:sse": "node scripts/test-sse.mjs",
     "test:ai": "node scripts/test-ai.mjs",

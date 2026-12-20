@@ -1,5 +1,5 @@
 {
-  "description": "Rongon 博客微信小程序。开发者工具请导入本目录（miniprogramRoot 指向 dist/dev/mp-weixin）。",
+  "description": "Rongon 博客微信小程序。开发者工具请导入本目录；开发和构建都唯一输出到 dist/dev/mp-weixin。",
   "appid": "wx58a6562315d85284",
   "projectname": "rongon-blog-miniprogram",
   "compileType": "miniprogram",
