@@ -52,7 +52,7 @@ onShow(() => {
   margin-top: 12rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.45;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }
@@ -96,7 +96,7 @@ onShow(() => {
   margin-top: 24rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.45;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }

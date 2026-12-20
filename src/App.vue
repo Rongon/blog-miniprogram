@@ -58,7 +58,7 @@ onShow(() => {
   --muted: #9a948a;
   --rule: #34353d;
   --accent: #9db9da;
-  --danger: #ffb4ab;
+  --danger: #f2b8b5;
   --bg: var(--paper);
   --bg-elev: var(--paper-alt);
   --surface: var(--paper);
@@ -110,7 +110,6 @@ view, text, scroll-view, input, textarea, button, image {
 
 .page-tab {
   padding-top: var(--status-bar-height);
-  padding-bottom: 80rpx;
 }
 
 .page-stack {

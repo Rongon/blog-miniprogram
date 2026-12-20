@@ -14,13 +14,23 @@ const props = withDefaults(
   { selectable: true, compact: false },
 );
 
-type ImageBlock = Extract<MarkdownBlock, { type: 'image' }>;
+type CaptionBlock = { type: 'caption'; text: string };
+type RenderBlock = MarkdownBlock | CaptionBlock;
 
 const { themeClass } = useTheme();
-const blocks = computed<MarkdownBlock[]>(() => parseMarkdown(props.markdown || ''));
-const imageBlocks = computed<ImageBlock[]>(() =>
-  blocks.value.filter((block): block is ImageBlock => block.type === 'image'),
-);
+const blocks = computed<RenderBlock[]>(() => {
+  const parsed = parseMarkdown(props.markdown || '');
+  if (props.compact) return parsed;
+  return parsed.map((block): RenderBlock => {
+    if (block.type !== 'paragraph' || !block.tokens.length) return block;
+    const onlyItalic = block.tokens.every(
+      (token) =>
+        token.italic && !token.bold && !token.strike && token.type === 'text' && !token.href,
+    );
+    const text = block.tokens.map((token) => token.text).join('').trim();
+    return onlyItalic && text.length >= 3 ? { type: 'caption', text } : block;
+  });
+});
 const copiedIndex = ref(-1);
 let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -35,27 +45,12 @@ function copyText(data: string, index: number): void {
         copyResetTimer = null;
       }, 2000);
     },
-    fail: () => {
-      uni.showToast({ title: '复制失败，请长按代码手动复制', icon: 'none' });
-    },
   });
 }
 
 onBeforeUnmount(() => {
   if (copyResetTimer !== null) clearTimeout(copyResetTimer);
 });
-
-function previewImage(src: string): void {
-  const urls = imageBlocks.value.map((item) => item.src);
-  if (!urls.length) return;
-  uni.previewImage({
-    urls,
-    current: src,
-    fail: () => {
-      uni.showToast({ title: '图片预览失败，请稍后重试', icon: 'none' });
-    },
-  });
-}
 
 function listMarker(block: Extract<MarkdownBlock, { type: 'list' }>, index: number): string {
   return block.ordered ? `${block.start + index}.` : '•';
@@ -86,11 +81,27 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
         <MarkdownInline :tokens="block.tokens" />
       </view>
 
+      <view v-else-if="block.type === 'caption'" class="md-caption">
+        <text :user-select="selectable">{{ block.text }}</text>
+      </view>
+
       <view v-else-if="block.type === 'code'" class="md-code">
         <template v-if="compact">
           <view class="md-code-bar">
-            <text class="md-code-lang">{{ block.lang || '代码' }}</text>
-            <text class="md-copy-label" hover-class="md-copy-hover" @tap="copyText(block.code, blockIndex)">{{ copiedIndex === blockIndex ? '已复制' : '复制代码' }}</text>
+            <view class="md-code-lang">
+              <view class="md-code-terminal"></view>
+              <text class="md-code-lang-text">{{ block.lang || 'Code' }}</text>
+            </view>
+            <view
+              class="md-code-copy"
+              hover-class="md-copy-hover"
+              aria-role="button"
+              :aria-label="copiedIndex === blockIndex ? '已复制' : '复制代码'"
+              @tap="copyText(block.code, blockIndex)"
+            >
+              <text v-if="copiedIndex === blockIndex" class="md-code-check">✓</text>
+              <view v-else class="md-copy-icon md-code-copy-icon"></view>
+            </view>
           </view>
         </template>
         <template v-else>
@@ -153,8 +164,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
       <view v-else-if="block.type === 'hr'" class="md-hr"></view>
 
       <view v-else-if="block.type === 'image'" class="md-figure">
-        <image class="md-image" :src="block.src" mode="widthFix" lazy-load @tap="previewImage(block.src)" />
-        <text v-if="block.alt" class="md-figure-caption">{{ block.alt }}</text>
+        <image class="md-image" :src="block.src" mode="widthFix" lazy-load />
       </view>
     </template>
   </view>
@@ -176,7 +186,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
   --md-th-bg: #dadada;
   --md-zebra: #e8e7e7;
   --md-image-bg: #fbfaf7;
-  --md-inline-sans: 'STSong', 'Songti SC', serif;
+  --md-inline-sans: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'STSong', 'Songti SC', monospace;
   --md-inline-radius: 4rpx;
   --md-inline-border: none;
   --md-inline-pad: 4rpx 12rpx;
@@ -217,7 +227,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 .markdown :deep(.md-inline-code) {
   color: var(--md-ink);
   background-color: var(--md-code-bg);
-  font-family: 'STSong', 'Songti SC', serif;
+  font-family: var(--md-inline-sans);
   font-size: 0.9em;
   font-weight: 400;
   border-radius: var(--md-inline-radius);
@@ -360,6 +370,17 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
   font-size: 28rpx;
   line-height: 1.7;
   text-align: left;
+}
+
+.md-caption {
+  margin: 0 0 44rpx;
+  color: var(--md-faint);
+  font-family: 'STSong', 'Songti SC', serif;
+  font-size: 28rpx;
+  font-weight: 400;
+  line-height: 1.7;
+  text-align: left;
+  white-space: pre-wrap;
 }
 
 /* 文章代码块：Flutter `_ArticleCodeBlock` —— 左边蓝线、细边框、右上复制图标。 */
@@ -527,7 +548,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
   --md-th-bg: var(--paper);
   --md-zebra: transparent;
   --md-image-bg: var(--paper-alt);
-  --md-inline-sans: 'STSong', 'Songti SC', serif;
+  --md-inline-sans: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'STSong', 'Songti SC', monospace;
   --md-inline-radius: 4rpx;
   --md-inline-border: 2rpx solid var(--rule);
   --md-inline-pad: 2rpx 6rpx;
@@ -545,6 +566,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 .markdown-chat .md-h1 {
   margin-top: 4rpx;
   font-size: 44rpx;
+  line-height: 1.25;
 }
 
 .markdown-chat .md-h2 {
@@ -552,18 +574,38 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
   padding-bottom: 0;
   font-size: 38rpx;
   border-bottom: none;
+  line-height: 1.29;
 }
 
 .markdown-chat .md-h3 {
   margin-top: 4rpx;
   font-size: 34rpx;
+  line-height: 1.2;
 }
 
 .markdown-chat .md-h4,
 .markdown-chat .md-h5,
 .markdown-chat .md-h6 {
   margin-top: 4rpx;
-  font-size: 31rpx;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.markdown-chat .md-h4 {
+  font-size: 44rpx;
+  line-height: 1.25;
+}
+
+.markdown-chat .md-h5 {
+  font-size: 32rpx;
+  letter-spacing: 0.3rpx;
+}
+
+.markdown-chat .md-h6 {
+  font-size: 28rpx;
+  font-weight: 500;
+  line-height: 1.43;
+  letter-spacing: 0.2rpx;
 }
 
 .markdown-chat .md-p {
@@ -582,7 +624,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 }
 
 .markdown-chat .md-li {
-  margin-bottom: 4rpx;
+  margin-bottom: 0;
 }
 
 .markdown-chat .md-li-marker {
@@ -605,7 +647,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 }
 
 .markdown-chat .md-quote-p {
-  margin-bottom: 12rpx;
+  margin-bottom: 20rpx;
   color: var(--ink);
   font-size: 29rpx;
   font-style: normal;
@@ -615,24 +657,18 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 .markdown-chat .md-hr {
   height: 2rpx;
   width: 100%;
-  margin: 32rpx 0;
+  margin: 36rpx 0;
   background-color: var(--rule);
 }
 
 .markdown-chat .md-figure {
-  margin: 16rpx 0 20rpx;
+  margin: 20rpx 0;
 }
 
 .markdown-chat .md-image {
-  border: 2rpx solid var(--rule);
+  border: none;
   border-radius: 0;
-}
-
-.markdown-chat .md-figure-caption {
-  margin-top: 8rpx;
-  color: var(--muted);
-  font-size: 24rpx;
-  text-align: left;
+  background-color: transparent;
 }
 
 .markdown-chat .md-code {
@@ -648,13 +684,43 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  min-height: 52rpx;
+  min-height: 64rpx;
   padding: 12rpx 8rpx 0 16rpx;
   background-color: transparent;
   border-bottom: none;
 }
 
 .markdown-chat .md-code-lang {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 10rpx 18rpx;
+  border-radius: 14rpx;
+  background-color: var(--rule);
+}
+
+.markdown-chat .md-code-terminal {
+  position: relative;
+  width: 26rpx;
+  height: 24rpx;
+  margin-right: 10rpx;
+  border: 2rpx solid var(--muted);
+  border-radius: 4rpx;
+  color: var(--muted);
+}
+
+.markdown-chat .md-code-terminal::after {
+  content: '>';
+  position: absolute;
+  left: 3rpx;
+  top: 0;
+  font-family: monospace;
+  font-size: 18rpx;
+  font-weight: 700;
+  line-height: 22rpx;
+}
+
+.markdown-chat .md-code-lang-text {
   color: var(--muted);
   font-size: 21rpx;
   font-weight: 600;
@@ -662,12 +728,36 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
   letter-spacing: 0.6rpx;
 }
 
-.markdown-chat .md-copy-label {
+.markdown-chat .md-code-copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background-color: var(--rule);
   color: var(--muted);
-  font-size: 21rpx;
+}
+
+.markdown-chat .md-code-copy-icon {
+  width: 30rpx;
+  height: 32rpx;
+  color: var(--muted);
+}
+
+.markdown-chat .md-code-copy-icon::before {
+  left: 4rpx;
+  top: -8rpx;
+  width: 26rpx;
+  height: 30rpx;
+  background-color: var(--rule);
+}
+
+.markdown-chat .md-code-check {
+  color: var(--muted);
+  font-size: 34rpx;
   font-weight: 600;
-  line-height: 1.4;
-  padding: 8rpx 8rpx;
+  line-height: 1;
 }
 
 .markdown-chat .md-code-scroll {
@@ -681,7 +771,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 .markdown-chat .md-code-text {
   color: var(--ink);
   font-size: 25rpx;
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 .markdown-chat .md-table-scroll {
@@ -707,17 +797,21 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
   padding: 10rpx 16rpx;
   color: var(--ink);
   font-family: 'STSong', 'Songti SC', serif;
-  font-size: 27rpx;
+  font-size: 29rpx;
   line-height: 1.75;
+  border-right: 2rpx solid var(--rule);
+}
+
+.markdown-chat .md-td:last-child {
+  border-right: none;
 }
 
 .markdown-chat .md-th {
   font-family: 'STSong', 'Songti SC', serif;
-  font-size: 27rpx;
-  font-weight: 700;
+  font-size: 29rpx;
+  font-weight: 400;
   line-height: 1.75;
   letter-spacing: 0;
   text-transform: none;
-  text-align: left !important;
 }
 </style>

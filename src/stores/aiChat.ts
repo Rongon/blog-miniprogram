@@ -1,7 +1,6 @@
 import { reactive } from 'vue';
 import {
   AI_MAX_MESSAGE_LENGTH,
-  aiErrorMessage,
   startAiChat,
   type AiChatError,
   type AiChatHandle,
@@ -40,7 +39,7 @@ function send(raw: string): boolean {
   if (state.streaming) return false;
   const text = raw.trim();
   if (!text) return false;
-  if (Array.from(text).length > AI_MAX_MESSAGE_LENGTH) {
+  if (text.length > AI_MAX_MESSAGE_LENGTH) {
     state.error = `单条消息最多 ${AI_MAX_MESSAGE_LENGTH} 个字。`;
     return false;
   }
@@ -72,11 +71,11 @@ function send(raw: string): boolean {
       activeHandle = null;
       state.streaming = false;
       const last = state.messages[state.messages.length - 1];
-      if (last && last.role === 'assistant' && last.content.trim().length === 0) {
+      if (last && last.role === 'assistant' && last.content.length === 0) {
         state.messages.pop();
       }
-      const message = error.message && error.message.trim() ? error.message : aiErrorMessage(error.code);
-      state.error = message || '出了点问题，稍后再试。';
+      const message = error.message && error.message.length > 0 ? error.message : '出了点问题，稍后再试。';
+      state.error = message;
     },
   });
   return true;
@@ -89,7 +88,7 @@ function stop(): void {
   activeHandle = null;
   state.streaming = false;
   const last = state.messages[state.messages.length - 1];
-  if (last && last.role === 'assistant' && last.content.trim().length === 0) state.messages.pop();
+  if (last && last.role === 'assistant' && last.content.length === 0) state.messages.pop();
 }
 
 function clear(): void {

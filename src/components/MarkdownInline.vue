@@ -6,40 +6,27 @@ defineProps<{
   tokens: InlineToken[];
 }>();
 
-function copyText(data: string, message: string): void {
-  uni.setClipboardData({
-    data,
-    success: () => {
-      uni.showToast({ title: message, icon: 'none', duration: 2200 });
-    },
-    fail: () => {
-      uni.showToast({ title: '复制失败，请长按文本手动复制', icon: 'none' });
-    },
-  });
+function copyText(data: string): void {
+  // 小程序不能像桌面/移动浏览器那样直接 call 外部应用；保留链接内容到剪贴板，不额外弹出提示。
+  uni.setClipboardData({ data });
 }
 
 function onTokenTap(token: InlineToken): void {
   const href = token.href;
   if (!href) return;
   if (href.startsWith('#')) {
-    uni.showToast({ title: '文内锚点跳转暂未支持，可长按或滚动查找', icon: 'none' });
     return;
   }
   if (href.startsWith('/pages/')) {
-    uni.navigateTo({
-      url: href,
-      fail: () => {
-        uni.showToast({ title: '页面暂不可用', icon: 'none' });
-      },
-    });
+    uni.navigateTo({ url: href });
     return;
   }
   if (/^mailto:/i.test(href)) {
-    copyText(href.replace(/^mailto:/i, ''), '邮箱地址已复制');
+    copyText(href.replace(/^mailto:/i, ''));
     return;
   }
   const absolute = href.startsWith('/') ? `${API_BASE}${href}` : href;
-  copyText(absolute, href.startsWith('/') ? '站内链接已复制，可在浏览器打开' : '链接已复制，可在浏览器打开');
+  copyText(absolute);
 }
 </script>
 

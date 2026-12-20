@@ -6,10 +6,15 @@ import FloatingAi from '@/components/FloatingAi.vue';
 import { posts } from '@/data/posts.generated';
 import { siteSubtitle } from '@/data/site';
 import { applyNativeTheme, useTheme } from '@/stores/theme';
+import { markdownToPlainText } from '@/utils/markdown';
 
 const { themeClass } = useTheme();
 
 const PAGE_SIZE = 8;
+const orderedPosts = [...posts].sort((a, b) => b.date.localeCompare(a.date));
+const searchTextBySlug = new Map(
+  orderedPosts.map((post) => [post.slug, markdownToPlainText(post.body).toLowerCase()]),
+);
 const categories = [
   { label: '全部', slug: null },
   { label: '技术', slug: 'tech' },
@@ -32,18 +37,23 @@ const activeCategory = ref<string | null>(null);
 const activeTag = ref('');
 const keyword = ref('');
 const appliedKeyword = ref('');
+const searchFocused = ref(false);
 const currentPage = ref(1);
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
 const filteredPosts = computed(() => {
   const query = appliedKeyword.value.trim().toLowerCase();
-  return posts.filter((post) => {
+  return orderedPosts.filter((post) => {
     if (activeCategory.value === 'tech' && post.category !== '技术') return false;
     if (activeCategory.value === 'travel' && post.category !== '旅行') return false;
     if (activeTag.value && !post.tags.includes(activeTag.value)) return false;
     if (!query) return true;
-    const haystack = [post.title, post.summary, post.body, ...post.tags].join('\n').toLowerCase();
-    return haystack.includes(query);
+    return (
+      post.title.toLowerCase().includes(query) ||
+      post.summary.toLowerCase().includes(query) ||
+      (searchTextBySlug.get(post.slug) || '').includes(query) ||
+      post.tags.some((tag) => tag.toLowerCase().includes(query))
+    );
   });
 });
 
@@ -128,7 +138,7 @@ onUnmounted(() => {
       <view class="heading">
         <text class="site-title serif">技术博客</text>
         <text class="site-subtitle">{{ siteSubtitle }}</text>
-        <view class="search-field">
+        <view :class="['search-field', searchFocused ? 'search-field-focused' : '']">
           <view class="search-icon">
             <view class="search-lens"></view>
             <view class="search-handle"></view>
@@ -142,6 +152,8 @@ onUnmounted(() => {
             type="text"
             @input="onKeywordInput"
             @confirm="onKeywordConfirm"
+            @focus="searchFocused = true"
+            @blur="searchFocused = false"
           />
           <text v-if="keyword" class="search-clear" @tap="clearKeyword">×</text>
         </view>
@@ -261,11 +273,16 @@ onUnmounted(() => {
   flex-direction: row;
   align-items: center;
   margin-top: 24rpx;
-  min-height: 76rpx;
+  min-height: 88rpx;
   padding: 0 24rpx;
   border-radius: 4rpx;
   background-color: var(--paper-alt);
   border: 2rpx solid var(--rule);
+}
+
+.search-field-focused {
+  border-color: var(--accent);
+  border-width: 3rpx;
 }
 
 .search-icon {
@@ -301,11 +318,11 @@ onUnmounted(() => {
 .search-input {
   flex: 1;
   min-width: 0;
-  height: 72rpx;
+  height: 86rpx;
   padding: 0;
   color: var(--ink);
-  font-size: 26rpx;
-  line-height: 72rpx;
+  font-size: 32rpx;
+  line-height: 86rpx;
 }
 
 .search-placeholder {
@@ -333,7 +350,8 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6rpx 22rpx;
+  min-height: 64rpx;
+  padding: 0 24rpx;
   border-radius: 999rpx;
   border: 2rpx solid var(--rule);
   background-color: var(--paper-alt);
@@ -381,11 +399,11 @@ onUnmounted(() => {
   border-radius: 999rpx;
   border: 2rpx solid var(--rule);
   background-color: var(--paper-alt);
-  color: var(--ink);
+  color: var(--muted);
   font-size: 22rpx;
   font-weight: 600;
   line-height: 1.45;
-  letter-spacing: 0.6rpx;
+  letter-spacing: 2.4rpx;
 }
 
 .tag-chip-active {

@@ -63,19 +63,19 @@ const commentsLoading = ref(false);
 const commentsLoaded = ref(false);
 const commentsError = ref('');
 
-const publishedCount = computed(() => comments.value.filter((item) => !item.optimistic).length);
+const publishedCount = computed(() => comments.value.length);
 
 function timestampOf(comment: UiComment): number {
-  if (!comment.createdAt) return Number.MAX_SAFE_INTEGER;
+  if (!comment.createdAt) return 0;
   const value = new Date(comment.createdAt).getTime();
-  return Number.isNaN(value) ? Number.MAX_SAFE_INTEGER : value;
+  return Number.isNaN(value) ? 0 : value;
 }
 
 function sortComments(): void {
   comments.value = comments.value.slice().sort((a, b) => {
-    // 正在发送的临时评论永远排在已知评论之后，发送成功后再按服务端时间归位。
-    if (Boolean(a.optimistic) !== Boolean(b.optimistic)) return a.optimistic ? 1 : -1;
-    return timestampOf(a) - timestampOf(b);
+    // Flutter：正在发送的评论立即置顶；其余按时间从新到旧。
+    if (Boolean(a.optimistic) !== Boolean(b.optimistic)) return a.optimistic ? -1 : 1;
+    return timestampOf(b) - timestampOf(a);
   });
 }
 
@@ -102,7 +102,7 @@ async function loadComments(): Promise<void> {
     commentsLoaded.value = true;
   } catch (error) {
     if (slug.value !== activeSlug) return;
-    commentsError.value = messageOf(error, '暂时无法连接评论服务，请检查网络后重试。');
+    commentsError.value = messageOf(error, '评论加载失败');
   } finally {
     commentsLoading.value = false;
   }
@@ -248,7 +248,7 @@ async function submitComment(): Promise<void> {
     optimistic: true,
     clientId,
   };
-  comments.value = [...comments.value, optimistic];
+  comments.value = [optimistic, ...comments.value];
 
   try {
     const raw = await withAuth((token) =>
@@ -275,7 +275,6 @@ async function submitComment(): Promise<void> {
     // 只在草稿仍是刚提交的内容时清空，避免误删用户在发送期间改过的新草稿。
     if (draft.value.trim() === checked.value) draft.value = '';
     submitError.value = '';
-    uni.showToast({ title: '评论已发布', icon: 'success' });
   } catch (error) {
     comments.value = comments.value.filter((item) => item.id !== optimisticId);
     submitError.value = commentErrorMessage(error);
@@ -310,16 +309,21 @@ async function performDelete(comment: UiComment): Promise<void> {
   if (!isOwnComment(comment, currentUserId.value)) return;
   const id = comment.id;
   deletingId.value = String(id);
+  const previous = comments.value.slice();
+  const previousIndex = previous.findIndex((item) => String(item.id) === String(id));
+  // 与 Flutter 一致：先从界面移除，失败时回滚。
+  comments.value = comments.value.filter((item) => String(item.id) !== String(id));
   try {
     await withAuth((token) => deleteComment(id, token));
-    comments.value = comments.value.filter((item) => String(item.id) !== String(id));
-    uni.showToast({ title: '评论已删除', icon: 'none' });
   } catch (error) {
-    uni.showModal({
-      title: '删除没有完成',
-      content: commentErrorMessage(error),
-      showCancel: false,
-      confirmText: '知道了',
+    if (!comments.value.some((item) => String(item.id) === String(id))) {
+      const restored = comments.value.slice();
+      restored.splice(Math.max(0, previousIndex), 0, comment);
+      comments.value = restored;
+    }
+    uni.showToast({
+      title: commentErrorMessage(error) === '评论操作失败，请稍后重试。' ? '删除失败了，稍后再试。' : commentErrorMessage(error),
+      icon: 'none',
     });
   } finally {
     deletingId.value = '';
@@ -394,7 +398,11 @@ onShareAppMessage(() => {
       <view class="fd-spinner"></view>
     </view>
     <view v-else-if="!post" class="fd-center">
-      <text class="fd-muted-text">文章加载失败</text>
+      <view class="fd-missing-state">
+        <view class="fd-missing-icon">!</view>
+        <text class="fd-missing-text">内容不存在或已被删除</text>
+        <button class="outlined-button fd-retry-btn" hover-class="pressed" @tap="ready = true">重试</button>
+      </view>
     </view>
 
     <view v-else class="fd-article">
@@ -474,7 +482,8 @@ onShareAppMessage(() => {
           <view v-if="commentsLoading && !commentsLoaded" class="fd-comments-state">
             <text class="fd-muted-text">加载中…</text>
           </view>
-          <view v-else-if="commentsError && comments.length === 0" class="fd-comments-state">
+          <view v-else-if="commentsError" class="fd-comments-state fd-comments-error">
+            <view class="fd-missing-icon fd-missing-icon-small">!</view>
             <text class="fd-muted-text">{{ commentsError }}</text>
             <view class="fd-retry-row">
               <button class="outlined-button fd-retry-btn" hover-class="pressed" @tap="loadComments">重试</button>
@@ -495,7 +504,7 @@ onShareAppMessage(() => {
                   :class="['fd-comment-delete', deletingId === String(comment.id) ? 'fd-comment-delete-busy' : '']"
                   hover-class="pressed"
                   @tap.stop="deleteOwn(comment)"
-                >{{ deletingId === String(comment.id) ? '删除中…' : '删除' }}</text>
+                >删除</text>
               </view>
               <text class="fd-comment-body">{{ commentBody(comment) }}</text>
             </view>
@@ -1039,6 +1048,40 @@ onShareAppMessage(() => {
   justify-content: center;
 }
 
+.fd-missing-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.fd-missing-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border: 3rpx solid var(--muted);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 36rpx;
+  font-weight: 600;
+  line-height: 60rpx;
+  text-align: center;
+}
+
+.fd-missing-icon-small {
+  width: 50rpx;
+  height: 50rpx;
+  font-size: 28rpx;
+  line-height: 46rpx;
+}
+
+.fd-missing-text {
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
 .fd-spinner {
   width: 36rpx;
   height: 36rpx;
@@ -1115,7 +1158,7 @@ onShareAppMessage(() => {
   width: 100%;
   height: 3rpx;
   margin-top: 36rpx;
-  background-color: var(--ink);
+  background-color: var(--rule);
 }
 
 .fd-body {

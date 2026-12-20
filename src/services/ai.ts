@@ -23,44 +23,34 @@ export interface AiChatHandle {
   abort(): void;
 }
 
-/** 与界面规则一致：每轮最多带最近 10 条历史（5 轮），单条最多 2000 个 Unicode 字符。 */
+/** 与 Flutter `models/ai_chat.dart` 一致：每次最多携带最近 10 条消息，输入上限 2000。 */
 export const AI_MAX_HISTORY = 10;
 export const AI_MAX_MESSAGE_LENGTH = 2000;
 
 export function aiErrorMessage(code: string, serverMessage?: string): string {
+  if (serverMessage && serverMessage.length > 0) return serverMessage;
   switch (code) {
-    case 'RATE_LIMITED':
-      return '提问太频繁了，请稍后再试。';
-    case 'NOT_CONFIGURED':
-      return 'AI 助手尚未配置，暂时无法回答。';
-    case 'UPSTREAM':
-      return 'AI 服务暂时不可用，请稍后重试。';
-    case 'TOO_LONG':
-      return '单条消息最多 2000 字，请精简后再发送。';
-    case 'TOO_MANY':
-      return '当前会话消息太多了，请先清空会话再试。';
-    case 'EMPTY':
-      return '消息不能为空。';
-    case 'INVALID':
-      return '消息格式有误，请调整后重试。';
-    case 'TIMEOUT':
-      return 'AI 响应超时，请稍后重试。';
+    case 'ABORTED':
+      return '已停止生成。';
     case 'NETWORK':
-      return '网络连接失败，请检查网络后重试。';
+      return '网络开小差了，稍后再试。';
+    case 'UPSTREAM':
+      return '连接中断了，稍后再试。';
     case 'EMPTY_RESPONSE':
-      return 'AI 助手没有返回内容，请稍后重试。';
+      return 'AI 没有给出回答，稍后再试。';
+    case 'TOO_LONG':
+      return `单条消息最多 ${AI_MAX_MESSAGE_LENGTH} 个字。`;
     default:
-      if (serverMessage && serverMessage.length <= 160) return serverMessage;
-      return 'AI 服务暂时不可用，请稍后重试。';
+      return '出了点问题，稍后再试。';
   }
 }
 
-function errorForStatus(status: number): AiChatError {
-  let code = 'UPSTREAM';
-  if (status === 429) code = 'RATE_LIMITED';
-  else if (status === 413) code = 'TOO_LONG';
-  else if (status === 400 || status === 422) code = 'INVALID';
-  return { code, message: aiErrorMessage(code) };
+function statusError(status: number, payload: unknown): AiChatError {
+  const info = extractApiError(payload);
+  let code = info && info.code ? info.code : 'UPSTREAM';
+  if (status === 429 && (!info || code === 'UNKNOWN')) code = 'RATE_LIMITED';
+  const message = info && info.message.length > 0 ? info.message : '请求失败了，稍后重试。';
+  return { code, message };
 }
 
 function safeJsonParse(raw: string): unknown {
@@ -97,28 +87,13 @@ export function extractDeltaContent(payload: unknown): string {
 
 function prepareMessages(messages: AiMessage[]): { ok: true; messages: AiMessage[] } | { ok: false; error: AiChatError } {
   if (!Array.isArray(messages) || messages.length === 0) {
-    return { ok: false, error: { code: 'EMPTY', message: aiErrorMessage('EMPTY') } };
+    return { ok: false, error: { code: 'EMPTY', message: '出了点问题，稍后再试。' } };
   }
-  const clean: AiMessage[] = [];
-  for (const message of messages) {
-    if (!message || (message.role !== 'user' && message.role !== 'assistant') || typeof message.content !== 'string') {
-      return { ok: false, error: { code: 'INVALID', message: aiErrorMessage('INVALID') } };
-    }
-    if (!message.content.trim()) {
-      return { ok: false, error: { code: 'EMPTY', message: aiErrorMessage('EMPTY') } };
-    }
-    if (Array.from(message.content).length > AI_MAX_MESSAGE_LENGTH) {
-      return { ok: false, error: { code: 'TOO_LONG', message: aiErrorMessage('TOO_LONG') } };
-    }
-    clean.push({ role: message.role, content: message.content });
-  }
-  if (clean[clean.length - 1].role !== 'user') {
-    return { ok: false, error: { code: 'INVALID', message: '对话格式有误，最后一条消息必须是你发送的问题。' } };
-  }
-  let recent = clean.slice(-AI_MAX_HISTORY);
-  // 截断后若以 assistant 开头，去掉它，保证上下文从用户消息开始且总数不超过 10。
-  while (recent.length > 0 && recent[0].role === 'assistant') recent = recent.slice(1);
-  return { ok: true, messages: recent };
+  // Flutter controller 已在入列前过滤空消息并拼入本轮问题；这里只负责发送最近 10 条。
+  return {
+    ok: true,
+    messages: messages.slice(-AI_MAX_HISTORY).map((message) => ({ role: message.role, content: message.content })),
+  };
 }
 
 function scheduleError(handlers: AiChatHandlers, error: AiChatError): AiChatHandle {
@@ -178,8 +153,10 @@ export function startAiChat(messages: AiMessage[], handlers: AiChatHandlers): Ai
     // 有些后端会在 HTTP 200 的 SSE 流里发送 error 事件或 {"error":{code,message}}
     const info = extractApiError(payload);
     if (event.event === 'error' || info) {
-      const code = info?.code || 'UPSTREAM';
-      finishError({ code, message: aiErrorMessage(code, info?.message) });
+      finishError({
+        code: 'UPSTREAM',
+        message: info && info.message.length > 0 ? info.message : 'AI 回答出错了，稍后再试。',
+      });
       abortRequest();
       return;
     }
@@ -203,7 +180,7 @@ export function startAiChat(messages: AiMessage[], handlers: AiChatHandlers): Ai
     try {
       text = decoder.decode(data);
     } catch {
-      finishError({ code: 'UPSTREAM', message: 'AI 返回的数据无法解析，请稍后重试。' });
+      finishError({ code: 'UPSTREAM', message: '连接中断了，稍后再试。' });
       abortRequest();
       return;
     }
@@ -221,7 +198,10 @@ export function startAiChat(messages: AiMessage[], handlers: AiChatHandlers): Ai
       } else if (typeof res.data === 'object') {
         const info = extractApiError(res.data);
         if (info) {
-          finishError({ code: info.code, message: aiErrorMessage(info.code, info.message) });
+          finishError({
+            code: 'UPSTREAM',
+            message: info.message.length > 0 ? info.message : 'AI 回答出错了，稍后再试。',
+          });
           return;
         }
         if (!settled) {
@@ -243,19 +223,20 @@ export function startAiChat(messages: AiMessage[], handlers: AiChatHandlers): Ai
 
     const status = res.statusCode;
     if (status < 200 || status >= 300) {
-      // responseType 为 text 时非 2xx 的 res.data 可能是 JSON 字符串；extractApiError 同时支持字符串与对象。
-      const info = extractApiError(safeJsonParse(rawText)) || extractApiError(res.data);
-      if (info) finishError({ code: info.code, message: aiErrorMessage(info.code, info.message) });
-      else finishError(errorForStatus(status));
+      const payload = extractApiError(res.data) ? res.data : safeJsonParse(rawText);
+      finishError(statusError(status, payload));
       return;
     }
     if (!receivedDelta) {
       const info = extractApiError(safeJsonParse(rawText));
       if (info) {
-        finishError({ code: info.code, message: aiErrorMessage(info.code, info.message) });
+        finishError({
+          code: 'UPSTREAM',
+          message: info.message.length > 0 ? info.message : 'AI 回答出错了，稍后再试。',
+        });
         return;
       }
-      finishError({ code: 'EMPTY_RESPONSE', message: aiErrorMessage('EMPTY_RESPONSE') });
+      finishDone();
       return;
     }
     finishDone();
@@ -264,9 +245,7 @@ export function startAiChat(messages: AiMessage[], handlers: AiChatHandlers): Ai
   function handleFail(err: WxChunkRequestFail): void {
     if (settled) return;
     const errMsg = (err && err.errMsg) || '';
-    if (/timeout/i.test(errMsg)) {
-      finishError({ code: 'TIMEOUT', message: aiErrorMessage('TIMEOUT') });
-    } else if (/url not in domain list|domain list/i.test(errMsg)) {
+    if (/url not in domain list|domain list/i.test(errMsg)) {
       finishError({ code: 'DOMAIN_NOT_ALLOWED', message: 'AI 接口域名未加入小程序合法域名，请在微信公众平台配置 https://www.nognor.com 后再试。' });
     } else {
       finishError({ code: 'NETWORK', message: aiErrorMessage('NETWORK') });
@@ -295,7 +274,7 @@ export function startAiChat(messages: AiMessage[], handlers: AiChatHandlers): Ai
       consumeBytes(res.data);
     });
   } catch {
-    finishError({ code: 'NETWORK', message: '当前环境不支持流式请求，请升级微信后重试。' });
+    finishError({ code: 'NETWORK', message: aiErrorMessage('NETWORK') });
   }
 
   return {

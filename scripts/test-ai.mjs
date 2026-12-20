@@ -144,7 +144,7 @@ function fresh() {
 
 /* ---------------- 请求契约与输入校验 ---------------- */
 
-test('请求契约：匿名 POST、JSON 对象不预序列化、enableChunked、最近 10 条历史', () => {
+test('请求契约：匿名 POST、JSON 对象不预序列化、enableChunked、原样携带最近 10 条历史', () => {
   const list = fresh();
   const messages = [];
   for (let i = 0; i < 13; i++) {
@@ -165,35 +165,32 @@ test('请求契约：匿名 POST、JSON 对象不预序列化、enableChunked、
   assert.equal(typeof config.data, 'object', 'data 应为 {messages} 对象，不能是 JSON 字符串');
   assert.deepEqual(Object.keys(config.data), ['messages']);
   assert.equal(Array.isArray(config.data.messages), true);
-  assert.equal(config.data.messages.length, 9);
+  assert.equal(config.data.messages.length, 10);
   assert.ok(config.data.messages.length <= AI_MAX_HISTORY);
-  assert.equal(config.data.messages[0].role, 'user');
-  assert.equal(config.data.messages[0].content, '第4条');
+  assert.equal(config.data.messages[0].role, 'assistant');
+  assert.equal(config.data.messages[0].content, '第3条');
   assert.equal(config.data.messages[config.data.messages.length - 1].content, '第12条');
   assert.equal(session.errors.length, 0);
   assert.equal(session.doneCount, 0);
   session.handle.abort();
 });
 
-test('输入校验：空数组/空内容/仅空白/最后是 assistant 均不发请求并以对应错误回调', async () => {
-  for (const [messages, code] of [
-    [[], 'EMPTY'],
-    [[{ role: 'user', content: '' }], 'EMPTY'],
-    [[{ role: 'user', content: '  \n\t ' }], 'EMPTY'],
-    [[{ role: 'user', content: '你好' }, { role: 'assistant', content: '在' }], 'INVALID'],
-  ]) {
-    const list = fresh();
-    const session = start(messages);
-    await waitTick();
-    assert.equal(list.length, 0, '校验失败不应调用 wx.request');
-    assert.equal(session.errors.length, 1);
-    assert.equal(session.errors[0].code, code);
-    assert.equal(session.doneCount, 0);
-    assert.equal(session.deltas.length, 0);
-  }
+test('输入校验：服务层与 Flutter service 一致原样发送，空数组仅作防御', async () => {
+  let list = fresh();
+  let session = start([]);
+  await waitTick();
+  assert.equal(list.length, 0);
+  assert.equal(session.errors.length, 1);
+  assert.equal(session.doneCount, 0);
+
+  list = fresh();
+  session = start([{ role: 'user', content: '你好' }, { role: 'assistant', content: '在' }]);
+  assert.equal(list.length, 1);
+  assert.deepEqual(list[0].config.data.messages, [{ role: 'user', content: '你好' }, { role: 'assistant', content: '在' }]);
+  session.handle.abort();
 });
 
-test('输入校验：单条按 Unicode 码点计数，2000 个 emoji 可发送，2001 字被拒为 TOO_LONG', async () => {
+test('输入校验：长度限制由 controller 处理，超长文案对齐 Flutter', () => {
   let list = fresh();
   const okText = '😀'.repeat(2000);
   let session = start([{ role: 'user', content: okText }]);
@@ -204,12 +201,10 @@ test('输入校验：单条按 Unicode 码点计数，2000 个 emoji 可发送�
 
   list = fresh();
   session = start([{ role: 'user', content: 'a'.repeat(2001) }]);
-  await waitTick();
-  assert.equal(list.length, 0);
-  assert.equal(session.errors.length, 1);
-  assert.equal(session.errors[0].code, 'TOO_LONG');
-  assert.equal(aiErrorMessage('TOO_LONG'), '单条消息最多 2000 字，请精简后再发送。');
+  assert.equal(list.length, 1);
+  assert.equal(aiErrorMessage('TOO_LONG'), '单条消息最多 2000 个字。');
   assert.equal(AI_MAX_MESSAGE_LENGTH, 2000);
+  session.handle.abort();
 });
 
 /* ---------------- 流式主路径 ---------------- */
@@ -299,7 +294,7 @@ test('兜底：success 的 res.data 是 ArrayBuffer 也能解码；非流式 JSO
 
 /* ---------------- 错误路径 ---------------- */
 
-test('错误：HTTP 200 返回顶层 JSON 错误（非 SSE），映射 NOT_CONFIGURED 中文提示', () => {
+test('错误：HTTP 200 返回顶层 JSON 错误（非 SSE），按 Flutter 流错误保留 message', () => {
   const list = fresh();
   const session = start([{ role: 'user', content: '问题' }]);
   const record = list[0];
@@ -308,8 +303,8 @@ test('错误：HTTP 200 返回顶层 JSON 错误（非 SSE），映射 NOT_CONFI
     data: JSON.stringify({ error: { code: 'NOT_CONFIGURED', message: 'AI is not configured' } }),
   });
   assert.equal(session.errors.length, 1);
-  assert.equal(session.errors[0].code, 'NOT_CONFIGURED');
-  assert.equal(session.errors[0].message, 'AI 助手尚未配置，暂时无法回答。');
+  assert.equal(session.errors[0].code, 'UPSTREAM');
+  assert.equal(session.errors[0].message, 'AI is not configured');
   assert.equal(session.doneCount, 0);
 });
 
@@ -319,16 +314,16 @@ test('错误：HTTP 200 的 res.data 为已解析对象 {error:{code}} 也能识
   const record = list[0];
   record.success({ statusCode: 200, data: { error: { code: 'RATE_LIMITED', message: 'slow down' } } });
   assert.equal(session.errors.length, 1);
-  assert.equal(session.errors[0].code, 'RATE_LIMITED');
-  assert.equal(session.errors[0].message, '提问太频繁了，请稍后再试。');
+  assert.equal(session.errors[0].code, 'UPSTREAM');
+  assert.equal(session.errors[0].message, 'slow down');
   assert.equal(session.doneCount, 0);
 });
 
-test('错误：HTTP 429/400/500 映射 RATE_LIMITED / INVALID / UPSTREAM', () => {
+test('错误：HTTP 状态映射对齐 Flutter _mapErrorStatus', () => {
   for (const [statusCode, expected] of [
     [429, 'RATE_LIMITED'],
-    [400, 'INVALID'],
-    [413, 'TOO_LONG'],
+    [400, 'UPSTREAM'],
+    [413, 'UPSTREAM'],
     [500, 'UPSTREAM'],
     [502, 'UPSTREAM'],
   ]) {
@@ -337,11 +332,12 @@ test('错误：HTTP 429/400/500 映射 RATE_LIMITED / INVALID / UPSTREAM', () =>
     list[0].success({ statusCode, data: '<html>gateway error</html>' });
     assert.equal(session.errors.length, 1, `status ${statusCode}`);
     assert.equal(session.errors[0].code, expected, `status ${statusCode}`);
+    assert.equal(session.errors[0].message, '请求失败了，稍后重试。', `status ${statusCode}`);
     assert.equal(session.doneCount, 0);
   }
 });
 
-test('错误：HTTP 非 2xx 且响应体是 JSON 字符串时优先保留后端 code/message', () => {
+test('错误：HTTP 非 2xx 且响应体是 JSON 字符串时保留后端 code/message', () => {
   for (const statusCode of [400, 403, 429, 500]) {
     const list = fresh();
     const session = start([{ role: 'user', content: '问题' }]);
@@ -351,19 +347,18 @@ test('错误：HTTP 非 2xx 且响应体是 JSON 字符串时优先保留后端 
     });
     assert.equal(session.errors.length, 1, `status ${statusCode}`);
     assert.equal(session.errors[0].code, 'NOT_CONFIGURED', `status ${statusCode}`);
-    assert.equal(session.errors[0].message, 'AI 助手尚未配置，暂时无法回答。');
+    assert.equal(session.errors[0].message, 'server detail');
   }
 });
 
-test('错误：HTTP 200 但没有任何 delta（只有注释/空流）→ EMPTY_RESPONSE', () => {
+test('错误：HTTP 200 但没有任何 delta（只有注释/空流）→ done，由 controller 报无回答', () => {
   const list = fresh();
   const session = start([{ role: 'user', content: '问题' }]);
   const record = list[0];
   emitBytes(record, ': keep-alive\n\n: still alive\n\n', 3);
   record.success({ statusCode: 200, data: ': keep-alive\n\n' });
-  assert.equal(session.errors.length, 1);
-  assert.equal(session.errors[0].code, 'EMPTY_RESPONSE');
-  assert.equal(session.doneCount, 0);
+  assert.equal(session.errors.length, 0);
+  assert.equal(session.doneCount, 1);
   assert.equal(session.deltas.length, 0);
 });
 
@@ -381,7 +376,7 @@ test('错误：SSE event: error 在已有部分输出后到达 → 保留已有 
   assert.equal(session.deltas.join(''), '已收到的前半段');
   assert.equal(session.errors.length, 1);
   assert.equal(session.errors[0].code, 'UPSTREAM');
-  assert.equal(session.errors[0].message, aiErrorMessage('UPSTREAM'));
+  assert.equal(session.errors[0].message, 'upstream exploded');
   assert.equal(session.doneCount, 0);
   assert.equal(record.abortCount, 1);
 });
@@ -394,15 +389,15 @@ test('错误：SSE data 行里是 {"error":{...}}（无 event 字段）也作为
   emitBytes(record, wire, 4);
   record.success({ statusCode: 200, data: wire });
   assert.equal(session.errors.length, 1);
-  assert.equal(session.errors[0].code, 'RATE_LIMITED');
-  assert.equal(session.errors[0].message, '提问太频繁了，请稍后再试。');
+  assert.equal(session.errors[0].code, 'UPSTREAM');
+  assert.equal(session.errors[0].message, 'too many requests');
   assert.equal(session.doneCount, 0);
   assert.equal(record.aborted, true);
 });
 
 test('错误：请求 fail 的 timeout / 合法域名 / 其他网络错误映射正确', () => {
   for (const [errMsg, expected] of [
-    ['request:fail timeout', 'TIMEOUT'],
+    ['request:fail timeout', 'NETWORK'],
     ['request:fail url not in domain list', 'DOMAIN_NOT_ALLOWED'],
     ['request:fail -1:net::ERR_NAME_NOT_RESOLVED', 'NETWORK'],
     ['request:fail ssl hand shake error', 'NETWORK'],

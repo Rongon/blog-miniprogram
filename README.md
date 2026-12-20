@@ -37,7 +37,7 @@ pnpm dev:mp-weixin
 | Markdown | `src/components/MarkdownView.vue`、`MarkdownInline.vue`：按 `article_markdown.dart` 的字体、行高、标题细线、列表、引用、表格、代码块与复制按钮、链接和内联代码样式；深浅色变量由根节点 `themeClass` 切换。解析器沿用 `src/utils/markdown.ts`，无 `v-html`、无 DOM。 |
 | 项目 | `src/pages/projects/projects.vue`、`src/pages/project/detail.vue`：照 Flutter `projects_page.dart` / `project_detail_page.dart` 的标题、说明、`做了什么` 要点、`技术栈` chips 和底部技术说明；不再保留自创项目封面大卡等。 |
 | 关于 | `src/pages/about/about.vue` + `src/data/site.ts`：照 `about_page.dart` 的纯文字小节（我在做什么 / 我平时用什么 / 经历 / 这个站是怎么做的），无自创照片墙、联系按钮、时间线卡片。 |
-| 我的与登录 | `src/pages/mine/mine.vue`：照 `mine_page.dart` 的账户区、外观、服务端、关于配合原生开关；并保留已通过真实测试的微信登录/退出、昵称自填（无头像）弹层，这是微信端实际功能。退出、昵称保存等接口与校验沿用前一版；登录后才展示服务端相关操作。 |
+| 我的与登录 | `src/pages/mine/mine.vue`：照 `mine_page.dart` 的账户区、外观、服务端、关于区排版；只把 Flutter 的 GitHub 登录替换为微信端实际需要的 `wx.login` 登录/退出，并保留站内昵称维护弹层（不读取微信头像或昵称）。未登录显示 `未登录`、`登录后可评论`、`用微信登录`；登录后显示 `已登录 · 可以评论`、`退出`。 |
 | AI 问答 | `src/pages/ai/chat.vue`、`src/stores/aiChat.ts`：以 `ai_chat_page.dart` / `ai_chat_controller.dart` 为准，自绘顶部返回 + `AI 助手`，无 tabBar、无悬浮球；按状态展示空态引导、消息、生成中、停止、错误；清空终止请求并复位。会话与 Flutter 一样**只在内存中**（provider/store 级共享），不再写入本机存储；页脚的说明和输入长度等文案照 Flutter。请求层仍为 `src/services/ai.ts`（`uni.request({enableChunked:true})` 真实流式 SSE）。 |
 | 其他 | `scripts/test-article-card.mjs`、`test-ai-fab.mjs`、`test-ai-history.mjs` 更新为上述 Flutter 对齐契约；旧的自创 UI 相关静态组件未再挂载。 |
 
@@ -65,9 +65,9 @@ pnpm run build:mp-weixin    通过，输出 dist/build/mp-weixin
 
 - 逐页核对首页、文章列表、文章详情、项目列表、项目详情、关于、我的、AI 助手：主题浅色/深色、标题、正文、按钮、页面结构和关键文案均按 Flutter 对齐版本渲染。
 - 首页搜索链路之外，文章页输入 `TypeScript` 后出现筛选结果与清除按钮，清空后恢复全部文章；详情页正文、表格、代码块、评论区块正常渲染。
-- 主题三态切换：浅色 → 深色 → 跟随系统/浅色；已确认首页、我的、文章详情、AI 空白页在深色下 root 带有 `theme-dark`，并修复了 Markdown 在深色下正文仍为深棕色的变量覆盖问题（现在正文为浅色 `#e8e6e1`）。验证结束已恢复浅色设置。
-- 真实线上 AI：从首页点击全局 AI 悬浮按钮进入 `pages/ai/chat`，输入问题后观察到等待态/停止按钮，收到真实回答并渲染 Markdown；返回首页后再次点击悬浮球，对话仍在；清空后恢复空态引导。会话不再是旧版本机持久化。
-- 真实线上账号此前已验证登录/评论：本次严格版回归以 UI 渲染与运行态为主；微信登录、昵称保存、评论发布/删除的请求逻辑未改动，仍沿用已通过的前一版 API 实现。原有 3 条公开历史评论未被修改；测试评论已清理。
+- 主题三态切换：浅色 → 深色 → 跟随系统/浅色；已确认首页、我的、文章详情、AI 空白页在深色下 root 带有 `theme-dark`，并修复了 Markdown 在深色下正文颜色被局部变量覆盖的问题。验证结束已恢复 `跟随系统`（当前系统为浅色）。
+- 真实线上 AI：在最终构建上从首页点击全局 AI 悬浮按钮进入 `pages/ai/chat`，发送消息后观察到停止按钮/等待态，最终收到真实回答（`收到`）并渲染；清空后恢复空态引导。此前同一桌面模拟器还验证了返回首页后再次进入对话仍在。会话只在内存中，不写入本机持久化存储。
+- 最终构建上重新验证了真实微信登录：点击 `用微信登录` 后显示 `已登录 · 可以评论` 与 `退出`，点击账户名可打开 `修改昵称` 弹层（当前昵称 `Rongon的小程序读者`），取消可正常关闭。尚未用本轮最终构建再次发布线上评论；评论 API、乐观发布/幂等/删除逻辑在前一轮真实构建验证通过，本轮只改了展示行为与错误兜底文案并用单测覆盖。公开评论保持既有内容，临时测试评论早前已清理。
 - 自动化脚本与仅本地检查用截图位于忽略目录 `.tmp-mp-verify/`，不属于交付物；`docs/verification/` 是早期版本的历史归档，不代表当前 Flutter 严格对齐版；本轮按用户要求不生成截图摘要或录屏。
 
 ### 尚未验证 / 边界

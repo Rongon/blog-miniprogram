@@ -118,8 +118,7 @@ export function commentDisplayName(comment: CommentItem): string {
   const nested = comment.user && typeof comment.user.name === 'string' ? comment.user.name : '';
   const name = (comment.authorName || nested || '').trim();
   if (name) return name;
-  // 旧评论可能没有作者昵称；不编造名字，只显示中性称呼。
-  return '博客读者';
+  return '匿名';
 }
 
 export function commentBody(comment: CommentItem): string {
@@ -128,7 +127,7 @@ export function commentBody(comment: CommentItem): string {
 
 export function commentInitial(comment: CommentItem): string {
   const name = commentDisplayName(comment).trim();
-  return Array.from(name)[0] || '读';
+  return Array.from(name)[0] || '匿';
 }
 
 /** 与 Flutter / Web 同一套相对时间规则；缺失或非法时间返回空字符串。 */

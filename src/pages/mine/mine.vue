@@ -25,7 +25,7 @@ const displayName = computed(() => {
 
 const avatarInitial = computed(() => {
   if (!isLoggedIn.value) return '?';
-  const first = Array.from(displayName.value || '新')[0];
+    const first = Array.from(displayName.value || '匿')[0];
   return first ? first.toUpperCase() : '?';
 });
 
@@ -161,7 +161,7 @@ onShow(() => {
         </view>
         <view class="account-main">
           <view class="account-name-row" @tap="isLoggedIn && openNicknameEditor()">
-            <text class="account-name">{{ isLoggedIn ? (displayName || '新朋友') : '未登录' }}</text>
+            <text class="account-name">{{ isLoggedIn ? (displayName || '匿名') : '未登录' }}</text>
           </view>
           <text class="account-status">{{ isLoggedIn ? '已登录 · 可以评论' : '登录后可评论' }}</text>
         </view>
@@ -194,7 +194,7 @@ onShow(() => {
         <text class="tile-icon dns-icon">▤</text>
         <view class="tile-copy">
           <text class="tile-title">服务端地址</text>
-          <text class="tile-subtitle">{{ API_BASE }}/api</text>
+          <text class="tile-subtitle">{{ API_BASE }}</text>
         </view>
       </view>
 
@@ -268,8 +268,9 @@ onShow(() => {
 
 .account-avatar-text {
   font-size: 32rpx;
-  font-weight: 500;
-  line-height: 1;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.3rpx;
   color: var(--ink);
 }
 
@@ -290,7 +291,8 @@ onShow(() => {
 .account-name {
   font-size: 32rpx;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.5;
+  letter-spacing: 0.3rpx;
   color: var(--ink);
   word-break: break-all;
 }
@@ -299,7 +301,7 @@ onShow(() => {
   margin-top: 4rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.45;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }
@@ -321,7 +323,7 @@ onShow(() => {
 }
 
 .section-rule {
-  margin-top: 16rpx;
+  margin-top: 0;
 }
 
 .tile {
@@ -354,17 +356,18 @@ onShow(() => {
 }
 
 .tile-title {
-  font-size: 30rpx;
+  font-size: 32rpx;
   font-weight: 400;
-  line-height: 1.6;
+  line-height: 1.5;
+  letter-spacing: 1rpx;
   color: var(--ink);
 }
 
 .tile-subtitle {
-  margin-top: 2rpx;
+  margin-top: 0;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.45;
   letter-spacing: 2.4rpx;
   color: var(--muted);
   word-break: break-all;

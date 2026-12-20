@@ -102,7 +102,7 @@ onShow(() => {
 
 <style scoped>
 .home {
-  padding-bottom: 40rpx;
+  padding-bottom: 80rpx;
 }
 
 .hero {
