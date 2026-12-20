@@ -9,12 +9,13 @@ export interface CommentItem {
   /** `/api/comments` 的线上字段名；规整时映射为 userId，供本人评论与删除权限判断。 */
   authorId?: string | number | null;
   authorName?: string | null;
+  authorAvatarUrl?: string | null;
   body?: string | null;
   content?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
   /** 兼容后端可能返回的嵌套用户对象。 */
-  user?: { id?: string | number; login?: string; name?: string | null } | null;
+  user?: { id?: string | number; login?: string; name?: string | null; avatarUrl?: string | null; avatar_url?: string | null } | null;
 }
 
 export interface CreateCommentInput {
@@ -128,6 +129,11 @@ export function commentBody(comment: CommentItem): string {
 export function commentInitial(comment: CommentItem): string {
   const name = commentDisplayName(comment).trim();
   return Array.from(name)[0] || '匿';
+}
+
+export function commentAvatarUrl(comment: CommentItem): string {
+  const value = comment.authorAvatarUrl || comment.user?.avatarUrl || comment.user?.avatar_url || '';
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 /** 与 Flutter / Web 同一套相对时间规则；缺失或非法时间返回空字符串。 */

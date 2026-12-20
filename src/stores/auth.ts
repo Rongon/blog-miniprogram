@@ -1,5 +1,5 @@
 import { computed, reactive } from 'vue';
-import { ApiError, request } from '@/services/http';
+import { API_BASE, ApiError, extractApiError, request } from '@/services/http';
 import { checkBannedWords } from '@/data/bannedWords';
 
 export interface AuthUser {
@@ -238,6 +238,63 @@ export async function updateNickname(raw: string): Promise<AuthUser> {
   }
 }
 
+/**
+ * 保存头像：把 chooseAvatar 给的临时文件以 multipart 字段 avatar 上传到后端。
+ * 后端校验、持久化后返回新的 {token,user}；这里只在响应验证通过后更新本地登录态。
+ */
+export function updateAvatar(filePath: string): Promise<AuthUser> {
+  hydrateAuth();
+  if (!filePath) return Promise.reject(new ApiError('请先选择一张头像。', 'INVALID_AVATAR', 0));
+  if (!authState.token) return Promise.reject(new ApiError('请先登录。', 'UNAUTHORIZED', 401));
+  const usedToken = authState.token;
+  return new Promise<AuthUser>((resolve, reject) => {
+    uni.uploadFile({
+      url: `${API_BASE}/api/auth/me/avatar`,
+      filePath,
+      name: 'avatar',
+      header: { Authorization: `Bearer ${usedToken}`, Accept: 'application/json' },
+      timeout: 30000,
+      success: (response) => {
+        let payload: unknown = response.data;
+        if (typeof payload === 'string') {
+          try {
+            payload = JSON.parse(payload);
+          } catch {
+            reject(new ApiError('服务器返回了无法识别的内容，请稍后重试。', 'BAD_RESPONSE', response.statusCode));
+            return;
+          }
+        }
+        const status = response.statusCode;
+        if (status < 200 || status >= 300) {
+          const info = extractApiError(payload);
+          if (status === 401 || info?.code === 'UNAUTHORIZED') {
+            if (authState.token === usedToken) clearAuthState();
+          }
+          reject(new ApiError(info?.message || '头像上传失败，请稍后重试。', info?.code || `HTTP_${status}`, status));
+          return;
+        }
+        const result = payload as Partial<AuthResponse> | null;
+        const user = normalizeUser(result && result.user);
+        if (!result || typeof result.token !== 'string' || !result.token || !user || !user.avatarUrl) {
+          reject(new ApiError('服务器没有返回有效的头像信息，请稍后重试。', 'BAD_RESPONSE', status));
+          return;
+        }
+        authState.token = result.token;
+        authState.user = user;
+        persistAuth();
+        resolve(user);
+      },
+      fail: (error) => {
+        const detail = error.errMsg || '';
+        const message = /timeout/i.test(detail)
+          ? '头像上传超时，请检查网络后重试。'
+          : '头像上传失败，请检查网络后重试。';
+        reject(new ApiError(message, /timeout/i.test(detail) ? 'TIMEOUT' : 'NETWORK', 0));
+      },
+    });
+  });
+}
+
 /** 用当前 token 执行已登录请求；遇到 401 时清掉同一个登录态。 */
 export async function withAuth<T>(task: (token: string) => Promise<T>): Promise<T> {
   hydrateAuth();
@@ -255,6 +312,9 @@ export async function withAuth<T>(task: (token: string) => Promise<T>): Promise<
 
 const isLoggedIn = computed(() => Boolean(authState.token && authState.user));
 const needsNickname = computed(() => isLoggedIn.value && !validateNickname(authState.user?.name || '').valid);
+const needsProfile = computed(
+  () => isLoggedIn.value && (!validateNickname(authState.user?.name || '').valid || !authState.user?.avatarUrl),
+);
 
 export function useAuth() {
   hydrateAuth();
@@ -262,9 +322,11 @@ export function useAuth() {
     state: authState,
     isLoggedIn,
     needsNickname,
+    needsProfile,
     loginWithWechat,
     fetchMe,
     updateNickname,
+    updateAvatar,
     logout,
     clearAuthState,
     validateNickname,

@@ -89,6 +89,16 @@ export function normalizeServerComment(raw: unknown): CommentItem | null {
           : typeof nestedUser?.name === 'string'
             ? (nestedUser.name as string)
             : null,
+    authorAvatarUrl:
+      typeof item.authorAvatarUrl === 'string'
+        ? item.authorAvatarUrl
+        : typeof item.author_avatar_url === 'string'
+          ? (item.author_avatar_url as string)
+          : typeof nestedUser?.avatarUrl === 'string'
+            ? (nestedUser.avatarUrl as string)
+            : typeof nestedUser?.avatar_url === 'string'
+              ? (nestedUser.avatar_url as string)
+              : null,
     body: typeof item.body === 'string' ? item.body : typeof item.content === 'string' ? item.content : '',
     createdAt: typeof item.createdAt === 'string' ? item.createdAt : typeof item.created_at === 'string' ? (item.created_at as string) : null,
     user: nestedUser ? (nestedUser as CommentItem['user']) : null,

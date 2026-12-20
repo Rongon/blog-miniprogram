@@ -9,8 +9,10 @@ import type { Post } from '@/data/types';
 import { ApiError } from '@/services/http';
 import {
   commentBody,
+  commentAvatarUrl,
   commentDisplayName,
   commentErrorMessage,
+  commentInitial,
   createComment,
   deleteComment,
   fetchComments,
@@ -56,6 +58,8 @@ const currentUserId = computed(() => {
 });
 const myDisplayName = computed(() => validateNickname(authState.user?.name || '').value);
 const hasNickname = computed(() => isLoggedIn.value && validateNickname(authState.user?.name || '').valid);
+const myAvatarUrl = computed(() => authState.user?.avatarUrl || '');
+const hasCompleteProfile = computed(() => isLoggedIn.value && hasNickname.value && Boolean(myAvatarUrl.value));
 
 /* ---------------- 评论列表 ---------------- */
 const comments = ref<UiComment[]>([]);
@@ -130,7 +134,7 @@ function onDraftInput(event: { detail: { value: string } }): void {
 
 function syncRecoveredPending(): void {
   const uid = currentUserId.value;
-  if (!hasNickname.value || !uid || !slug.value) {
+  if (!hasCompleteProfile.value || !uid || !slug.value) {
     recoveredPending.value = null;
     return;
   }
@@ -196,8 +200,8 @@ async function submitComment(): Promise<void> {
     submitError.value = '请先登录后再发表评论。';
     return;
   }
-  if (!hasNickname.value) {
-    submitError.value = '请先到“我的”页面设置昵称，再发表评论。';
+  if (!hasCompleteProfile.value) {
+    submitError.value = '请先到“我的”页面设置头像和昵称，再发表评论。';
     return;
   }
   if (commentsLoading.value) {
@@ -243,6 +247,7 @@ async function submitComment(): Promise<void> {
     postSlug: current.slug,
     userId: uid,
     authorName: myDisplayName.value,
+    authorAvatarUrl: myAvatarUrl.value,
     body: checked.value,
     createdAt: new Date(createdAt).toISOString(),
     optimistic: true,
@@ -261,6 +266,9 @@ async function submitComment(): Promise<void> {
     // 接口正常时会带上用户与时间；若旧数据缺字段，只补当前作者归属，方便本人删除，不伪造时间。
     if (normalized.userId === null || normalized.userId === undefined) normalized.userId = uid;
     if (!normalized.authorName && !normalized.user) normalized.authorName = myDisplayName.value;
+    if (!normalized.authorAvatarUrl && !normalized.user?.avatarUrl && !normalized.user?.avatar_url) {
+      normalized.authorAvatarUrl = myAvatarUrl.value;
+    }
     if (!normalized.postSlug) normalized.postSlug = current.slug;
     const saved: UiComment = { ...normalized };
 
@@ -340,17 +348,21 @@ async function handleLogin(): Promise<void> {
   loginError.value = '';
   try {
     const user = await loginWithWechat();
-    if (validateNickname(user.name || '').valid) {
+    if (validateNickname(user.name || '').valid && user.avatarUrl) {
       syncRecoveredPending();
       uni.showToast({ title: '登录成功，可以发表评论了', icon: 'none', duration: 2200 });
     } else {
-      uni.showToast({ title: '登录成功，还需要先设置一个昵称', icon: 'none', duration: 2600 });
+      uni.switchTab({ url: '/pages/mine/mine' });
     }
   } catch (error) {
     loginError.value = messageOf(error, '微信登录失败，请检查网络后重试。');
   } finally {
     loggingIn.value = false;
   }
+}
+
+function goCompleteProfile(): void {
+  uni.switchTab({ url: '/pages/mine/mine' });
 }
 
 function formatDate(value: string): string {
@@ -430,7 +442,7 @@ onShareAppMessage(() => {
             <text v-if="publishedCount > 0" class="fd-comment-count">{{ publishedCount }}</text>
           </view>
 
-          <template v-if="isLoggedIn">
+          <template v-if="isLoggedIn && hasCompleteProfile">
             <text class="fd-comment-as">以 <text class="fd-comment-as-name">{{ myDisplayName || '朋友' }}</text> 的身份发言</text>
 
             <view v-if="recoveredPending && !submitting" class="fd-recover">
@@ -471,8 +483,14 @@ onShareAppMessage(() => {
             </view>
           </template>
 
+          <view v-else-if="isLoggedIn" class="fd-login-box">
+            <text class="fd-login-note">完善头像和昵称后即可参与评论。</text>
+            <view class="fd-login-row">
+              <button class="outlined-button fd-login-btn" hover-class="pressed" @tap="goCompleteProfile">去设置</button>
+            </view>
+          </view>
           <view v-else class="fd-login-box">
-            <text class="fd-login-note">评论需要先登录。</text>
+            <text class="fd-login-note">登录后完善头像和昵称，即可参与评论。</text>
             <view class="fd-login-row">
               <button
                 class="outlined-button fd-login-btn"
@@ -498,19 +516,29 @@ onShareAppMessage(() => {
           </view>
           <view v-else class="fd-comment-list">
             <view v-for="comment in comments" :key="String(comment.id)" class="fd-comment-item">
-              <view class="fd-comment-row">
-                <text class="fd-comment-author">{{ commentDisplayName(comment) }}</text>
-                <text class="fd-comment-dot">·</text>
-                <text class="fd-comment-time">{{ comment.optimistic ? '发送中…' : formatCommentTime(comment.createdAt) }}</text>
-                <view class="fd-comment-grow"></view>
-                <text
-                  v-if="isOwnComment(comment, currentUserId) && !comment.optimistic"
-                  :class="['fd-comment-delete', deletingId === String(comment.id) ? 'fd-comment-delete-busy' : '']"
-                  hover-class="pressed"
-                  @tap.stop="deleteOwn(comment)"
-                >删除</text>
+              <view class="fd-comment-main">
+                <view v-if="commentAvatarUrl(comment)" class="fd-comment-avatar">
+                  <image class="fd-comment-avatar-img" :src="commentAvatarUrl(comment)" mode="aspectFill" />
+                </view>
+                <view v-else class="fd-comment-avatar">
+                  <text class="fd-comment-avatar-fallback-text serif">{{ commentInitial(comment) }}</text>
+                </view>
+                <view class="fd-comment-content">
+                  <view class="fd-comment-row">
+                    <text class="fd-comment-author">{{ commentDisplayName(comment) }}</text>
+                    <text class="fd-comment-dot">·</text>
+                    <text class="fd-comment-time">{{ comment.optimistic ? '发送中…' : formatCommentTime(comment.createdAt) }}</text>
+                    <view class="fd-comment-grow"></view>
+                    <text
+                      v-if="isOwnComment(comment, currentUserId) && !comment.optimistic"
+                      :class="['fd-comment-delete', deletingId === String(comment.id) ? 'fd-comment-delete-busy' : '']"
+                      hover-class="pressed"
+                      @tap.stop="deleteOwn(comment)"
+                    >删除</text>
+                  </view>
+                  <text class="fd-comment-body">{{ commentBody(comment) }}</text>
+                </view>
               </view>
-              <text class="fd-comment-body">{{ commentBody(comment) }}</text>
             </view>
           </view>
         </view>
@@ -1452,6 +1480,44 @@ onShareAppMessage(() => {
   line-height: 1.5;
   color: var(--muted);
   word-break: break-word;
+}
+
+.fd-comment-main {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.fd-comment-avatar {
+  flex-shrink: 0;
+  width: 72rpx;
+  height: 72rpx;
+  margin-right: 20rpx;
+  overflow: hidden;
+  border: 2rpx solid var(--card-border);
+  border-radius: 50%;
+  background-color: var(--tag-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fd-comment-avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fd-comment-avatar-fallback-text {
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--tag-ink);
+}
+
+.fd-comment-content {
+  flex: 1;
+  min-width: 0;
 }
 </style>
 

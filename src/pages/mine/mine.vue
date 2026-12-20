@@ -7,13 +7,15 @@ import { ApiError, API_BASE } from '@/services/http';
 import { unicodeLength, useAuth, validateNickname } from '@/stores/auth';
 import { applyNativeTheme, useTheme } from '@/stores/theme';
 
-const { state: authState, isLoggedIn, loginWithWechat, fetchMe, updateNickname, logout } = useAuth();
+const { state: authState, isLoggedIn, loginWithWechat, fetchMe, updateNickname, updateAvatar, logout } = useAuth();
 const { isDark, modeLabel, themeClass, toggleTheme } = useTheme();
 
-const editingNickname = ref(false);
+const editingProfile = ref(false);
 const nicknameDraft = ref('');
+const avatarDraft = ref('');
 const nicknameError = ref('');
-const savingNickname = ref(false);
+const avatarError = ref('');
+const savingProfile = ref(false);
 const loggingIn = ref(false);
 const refreshing = ref(false);
 const refreshError = ref('');
@@ -29,6 +31,15 @@ const avatarInitial = computed(() => {
   return first ? first.toUpperCase() : '?';
 });
 
+const profileAvatarPreview = computed(() => avatarDraft.value || authState.user?.avatarUrl || '');
+const profileComplete = computed(
+  () => isLoggedIn.value && Boolean(authState.user?.avatarUrl) && validateNickname(authState.user?.name || '').valid,
+);
+const canCloseProfileEditor = computed(() => profileComplete.value);
+const accountStatus = computed(() => {
+  if (!isLoggedIn.value) return '登录后可评论';
+  return profileComplete.value ? '已登录 · 可以评论' : '请完善头像和昵称';
+});
 const nicknameLength = computed(() => unicodeLength(nicknameDraft.value.trim()));
 
 function messageOf(error: unknown, fallback: string): string {
@@ -48,7 +59,7 @@ async function refreshProfile(): Promise<void> {
   try {
     const user = await fetchMe();
     if (!user) {
-      editingNickname.value = false;
+      editingProfile.value = false;
       uni.showToast({ title: '登录已过期，请重新登录', icon: 'none', duration: 2400 });
     }
   } catch (error) {
@@ -64,10 +75,8 @@ async function handleLogin(): Promise<void> {
   refreshError.value = '';
   try {
     const user = await loginWithWechat();
-    if (!validateNickname(user.name || '').valid) {
-      nicknameDraft.value = '';
-      nicknameError.value = '';
-      editingNickname.value = true;
+    if (!validateNickname(user.name || '').valid || !user.avatarUrl) {
+      openProfileEditor();
     } else {
       uni.showToast({ title: '登录成功', icon: 'success' });
     }
@@ -83,17 +92,30 @@ async function handleLogin(): Promise<void> {
   }
 }
 
-function openNicknameEditor(): void {
+function openProfileEditor(): void {
+  if (!isLoggedIn.value || savingProfile.value) return;
   nicknameDraft.value = displayName.value;
+  avatarDraft.value = '';
   nicknameError.value = '';
-  editingNickname.value = true;
+  avatarError.value = '';
+  editingProfile.value = true;
 }
 
-function closeNicknameEditor(): void {
-  if (savingNickname.value) return;
-  editingNickname.value = false;
+function closeProfileEditor(): void {
+  if (savingProfile.value || !canCloseProfileEditor.value) return;
+  editingProfile.value = false;
   nicknameError.value = '';
   nicknameDraft.value = '';
+  avatarDraft.value = '';
+  avatarError.value = '';
+}
+
+function onChooseAvatar(event: { detail?: { avatarUrl?: string } }): void {
+  const path = event?.detail?.avatarUrl;
+  if (typeof path === 'string' && path.trim()) {
+    avatarDraft.value = path;
+    avatarError.value = '';
+  }
 }
 
 function onNicknameInput(event: { detail: { value: string } }): void {
@@ -105,29 +127,53 @@ function onNicknameBlur(event: { detail: { value?: string } }): void {
   if (typeof event.detail?.value === 'string') onNicknameInput({ detail: { value: event.detail.value } });
 }
 
-async function saveNickname(): Promise<void> {
-  if (savingNickname.value) return;
+async function saveProfile(): Promise<void> {
+  if (savingProfile.value) return;
   const checked = validateNickname(nicknameDraft.value);
-  if (!checked.valid) {
-    nicknameError.value = checked.message;
-    return;
-  }
-  if (isLoggedIn.value && displayName.value && checked.value === displayName.value) {
-    closeNicknameEditor();
-    return;
-  }
-  savingNickname.value = true;
   nicknameError.value = '';
+  if (!checked.valid) nicknameError.value = checked.message;
+  avatarError.value = '';
+  if (!profileAvatarPreview.value) avatarError.value = '请选择头像。';
+  if (!checked.valid || !profileAvatarPreview.value) return;
+
+  const nextAvatar = avatarDraft.value;
+  const changedNickname = checked.value !== displayName.value;
+  if (!nextAvatar && !changedNickname) {
+    closeProfileEditor();
+    if (editingProfile.value) editingProfile.value = false;
+    return;
+  }
+
+  savingProfile.value = true;
   try {
-    await updateNickname(checked.value);
-    editingNickname.value = false;
+    if (nextAvatar) {
+      try {
+        await updateAvatar(nextAvatar);
+        avatarDraft.value = '';
+      } catch (error) {
+        avatarError.value = messageOf(error, '头像保存失败，请稍后重试。');
+        if (!authState.token) editingProfile.value = false;
+        return;
+      }
+    }
+    if (changedNickname) {
+      try {
+        await updateNickname(checked.value);
+        nicknameDraft.value = checked.value;
+      } catch (error) {
+        nicknameError.value = messageOf(error, '昵称保存失败，请稍后重试。');
+        if (!authState.token) editingProfile.value = false;
+        return;
+      }
+    }
+    editingProfile.value = false;
     nicknameDraft.value = '';
-    uni.showToast({ title: '昵称已保存', icon: 'success' });
-  } catch (error) {
-    nicknameError.value = messageOf(error, '昵称保存失败，请稍后重试。');
-    if (!authState.token) editingNickname.value = false;
+    avatarDraft.value = '';
+    nicknameError.value = '';
+    avatarError.value = '';
+    uni.showToast({ title: '资料已保存', icon: 'success' });
   } finally {
-    savingNickname.value = false;
+    savingProfile.value = false;
   }
 }
 
@@ -138,15 +184,22 @@ function onThemeTap(): void {
 
 function doLogout(): void {
   logout();
-  editingNickname.value = false;
+  editingProfile.value = false;
   nicknameDraft.value = '';
+  avatarDraft.value = '';
   nicknameError.value = '';
+  avatarError.value = '';
   refreshError.value = '';
+}
+
+async function initializeProfile(): Promise<void> {
+  await refreshProfile();
+  if (isLoggedIn.value && !profileComplete.value && !editingProfile.value) openProfileEditor();
 }
 
 onShow(() => {
   applyNativeTheme();
-  void refreshProfile();
+  void initializeProfile();
 });
 </script>
 
@@ -157,14 +210,15 @@ onShow(() => {
 
       <view class="account-card">
         <view class="account-row">
-          <view class="account-avatar">
-            <text class="account-avatar-text serif">{{ avatarInitial }}</text>
+          <view class="account-avatar" :hover-class="isLoggedIn ? 'pressed' : 'none'" @tap="isLoggedIn && openProfileEditor()">
+            <image v-if="isLoggedIn && authState.user?.avatarUrl" class="account-avatar-img" :src="authState.user.avatarUrl" mode="aspectFill" />
+            <text v-else class="account-avatar-text serif">{{ avatarInitial }}</text>
           </view>
           <view class="account-main">
-            <view class="account-name-row" @tap="isLoggedIn && openNicknameEditor()">
+            <view class="account-name-row" @tap="isLoggedIn && openProfileEditor()">
               <text class="account-name">{{ isLoggedIn ? (displayName || '匿名') : '未登录' }}</text>
             </view>
-            <text class="account-status">{{ isLoggedIn ? '已登录 · 可以评论' : '登录后可评论' }}</text>
+            <text class="account-status">{{ accountStatus }}</text>
           </view>
           <button
             v-if="!isLoggedIn"
@@ -213,30 +267,43 @@ onShow(() => {
     </view>
     <FloatingAi id="global-ai-fab" tab />
 
-    <view v-if="isLoggedIn && editingNickname" class="dialog-mask" @tap="closeNicknameEditor">
+    <view v-if="isLoggedIn && editingProfile" class="dialog-mask" @tap="closeProfileEditor">
       <view class="dialog" @tap.stop>
-        <text class="dialog-title serif">修改昵称</text>
+        <text class="dialog-title serif">个人资料</text>
+
+        <view class="profile-avatar-row">
+          <button class="profile-avatar-btn" open-type="chooseAvatar" hover-class="none" @chooseavatar="onChooseAvatar">
+            <image v-if="profileAvatarPreview" class="profile-avatar-img" :src="profileAvatarPreview" mode="aspectFill" />
+            <text v-else class="profile-avatar-placeholder serif">{{ avatarInitial }}</text>
+          </button>
+          <view class="profile-avatar-copy">
+            <text class="profile-field-label">头像</text>
+            <text class="profile-field-hint">点击选择微信头像或相册图片</text>
+          </view>
+        </view>
+        <text v-if="avatarError" class="error-text profile-field-error">{{ avatarError }}</text>
+
+        <text class="profile-field-label profile-nickname-label">昵称</text>
         <view :class="['nickname-field', nicknameError ? 'nickname-field-error' : '']">
           <input
             class="nickname-input"
             type="nickname"
             :value="nicknameDraft"
             maxlength="-1"
-            placeholder="1–24 个字符"
+            placeholder="填写 1–24 个字符的昵称"
             placeholder-class="nickname-placeholder"
             confirm-type="done"
             :adjust-position="true"
             :cursor-spacing="24"
             @input="onNicknameInput"
             @blur="onNicknameBlur"
-            @confirm="saveNickname"
           />
           <text :class="['nickname-count', nicknameLength > 24 ? 'nickname-count-over' : '']">{{ nicknameLength }}/24</text>
         </view>
-        <text v-if="nicknameError" class="error-text nickname-error">{{ nicknameError }}</text>
+        <text v-if="nicknameError" class="error-text profile-field-error">{{ nicknameError }}</text>
         <view class="dialog-actions">
-          <text class="dialog-action" hover-class="pressed" @tap="closeNicknameEditor">算了</text>
-          <text class="dialog-action primary" hover-class="pressed" @tap="saveNickname">{{ savingNickname ? '保存中…' : '保存' }}</text>
+          <text v-if="canCloseProfileEditor" class="dialog-action" hover-class="pressed" @tap="closeProfileEditor">取消</text>
+          <text :class="['dialog-action', 'primary', savingProfile ? 'profile-action-busy' : '']" hover-class="pressed" @tap="saveProfile">{{ savingProfile ? '保存中…' : '保存' }}</text>
         </view>
       </view>
     </view>
@@ -275,12 +342,19 @@ onShow(() => {
   flex-shrink: 0;
   width: 96rpx;
   height: 96rpx;
+  overflow: hidden;
   border: 2rpx solid var(--card-border);
   border-radius: 29rpx;
   background-color: var(--paper-alt);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.account-avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .account-avatar-text {
@@ -448,6 +522,80 @@ onShow(() => {
   font-weight: 700;
   line-height: 48rpx;
   color: var(--ink);
+}
+
+.profile-avatar-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.profile-avatar-btn {
+  flex-shrink: 0;
+  width: 128rpx;
+  height: 128rpx;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 2rpx solid var(--card-border);
+  border-radius: 36rpx;
+  background-color: var(--paper-alt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.profile-avatar-btn::after {
+  border: none;
+}
+
+.profile-avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.profile-avatar-placeholder {
+  font-size: 52rpx;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.profile-avatar-copy {
+  flex: 1;
+  min-width: 0;
+  margin-left: 24rpx;
+}
+
+.profile-field-label {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 40rpx;
+  color: var(--ink);
+}
+
+.profile-field-hint {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  line-height: 36rpx;
+  color: var(--muted);
+}
+
+.profile-field-error {
+  margin-top: 12rpx;
+}
+
+.profile-nickname-label {
+  margin-bottom: 14rpx;
+}
+
+.profile-action-busy {
+  opacity: 0.6;
 }
 
 .nickname-field {
