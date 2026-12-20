@@ -15,26 +15,20 @@ onShow(() => {
 <template>
   <view :class="['page', 'page-tab', themeClass]">
     <view class="about-page">
-      <view class="page-heading">
-        <text class="display-title serif">关于</text>
-        <text class="display-subtitle">{{ aboutSubtitle }}</text>
-      </view>
+      <text class="page-title serif">关于</text>
+      <text class="page-subtitle">{{ aboutSubtitle }}</text>
 
-      <view v-for="section in aboutSections" :key="section.title" class="about-card card">
+      <view v-for="section in aboutSections" :key="section.title" class="about-section">
         <SectionHeader :title="section.title" />
-        <view class="about-content">
-          <text v-for="paragraph in section.paragraphs" :key="paragraph" class="about-paragraph">{{ paragraph }}</text>
-          <view v-for="bullet in section.bullets || []" :key="bullet" class="bullet-row">
-            <view class="bullet-mark"></view>
-            <text class="bullet-text">{{ bullet }}</text>
-          </view>
+        <text v-for="paragraph in section.paragraphs" :key="paragraph" class="about-paragraph">{{ paragraph }}</text>
+        <view v-for="bullet in section.bullets || []" :key="bullet" class="bullet-row">
+          <view class="bullet-mark"></view>
+          <text class="bullet-text">{{ bullet }}</text>
         </view>
       </view>
 
-      <view class="about-foot">
-        <view class="foot-rule"></view>
-        <text class="foot-label">联系方式与简历不上线，需要时我可以直接发。</text>
-      </view>
+      <view class="rule foot-rule"></view>
+      <text class="foot-label">联系方式与简历不上线，需要时我可以直接发。</text>
     </view>
     <FloatingAi id="global-ai-fab" tab />
   </view>
@@ -42,51 +36,33 @@ onShow(() => {
 
 <style scoped>
 .about-page {
-  padding: 45rpx 28rpx 64rpx;
+  padding: 48rpx 40rpx 80rpx;
 }
 
-.page-heading {
-  padding: 0 4rpx 8rpx;
-}
-
-.display-title {
+.page-title {
   display: block;
-  font-size: 56rpx;
+  font-size: 60rpx;
   font-weight: 700;
   line-height: 1.15;
   color: var(--ink);
 }
 
-.display-subtitle {
+.page-subtitle {
   display: block;
-  margin-top: 11rpx;
-  font-size: 21rpx;
+  margin-top: 12rpx;
+  font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: 1.2rpx;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
   color: var(--muted);
-}
-
-.about-card {
-  margin-top: 24rpx;
-  padding: 4rpx 32rpx 30rpx;
-}
-
-.about-content {
-  display: flex;
-  flex-direction: column;
 }
 
 .about-paragraph {
   display: block;
-  margin-bottom: 18rpx;
-  font-size: 26rpx;
+  margin-bottom: 20rpx;
+  font-size: 28rpx;
   line-height: 1.7;
   color: var(--ink);
-}
-
-.about-paragraph:last-child {
-  margin-bottom: 0;
 }
 
 .bullet-row {
@@ -96,41 +72,32 @@ onShow(() => {
   margin-bottom: 14rpx;
 }
 
-.bullet-row:last-child {
-  margin-bottom: 0;
-}
-
 .bullet-mark {
   flex-shrink: 0;
   width: 8rpx;
   height: 8rpx;
-  margin: 16rpx 15rpx 0 0;
+  margin: 19rpx 16rpx 0 0;
   background-color: var(--muted);
 }
 
 .bullet-text {
   flex: 1;
-  font-size: 26rpx;
+  font-size: 28rpx;
   line-height: 1.6;
   color: var(--ink);
 }
 
-.about-foot {
-  padding: 34rpx 4rpx 0;
-}
-
 .foot-rule {
-  height: 2rpx;
-  background-color: var(--line);
+  margin-top: 24rpx;
 }
 
 .foot-label {
   display: block;
-  margin-top: 22rpx;
-  font-size: 21rpx;
+  margin-top: 24rpx;
+  font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: 1.2rpx;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
   color: var(--muted);
 }
 </style>

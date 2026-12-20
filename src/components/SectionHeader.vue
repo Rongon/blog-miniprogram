@@ -17,22 +17,22 @@ const emit = defineEmits<{ (event: 'trailing'): void }>();
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 24rpx 2rpx;
+  padding: 24rpx 0;
 }
 
 .section-mark {
   width: 6rpx;
-  height: 26rpx;
+  height: 28rpx;
   flex-shrink: 0;
   background-color: var(--ink);
 }
 
 .section-name {
-  margin-left: 15rpx;
+  margin-left: 16rpx;
   flex-shrink: 0;
-  font-size: 28rpx;
+  font-size: 30rpx;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.5;
   letter-spacing: 1rpx;
   color: var(--ink);
 }
@@ -40,18 +40,18 @@ const emit = defineEmits<{ (event: 'trailing'): void }>();
 .section-rule {
   flex: 1;
   height: 2rpx;
-  margin-left: 22rpx;
-  background-color: var(--line);
+  margin-left: 24rpx;
+  background-color: var(--rule);
 }
 
 .section-trailing {
-  margin-left: 15rpx;
+  margin-left: 16rpx;
   flex-shrink: 0;
   padding: 8rpx 0;
-  font-size: 21rpx;
+  font-size: 22rpx;
   font-weight: 600;
   line-height: 1.45;
-  letter-spacing: 1.2rpx;
+  letter-spacing: 2.4rpx;
   color: var(--muted);
 }
 

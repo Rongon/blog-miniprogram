@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad, onShareAppMessage, onShow } from '@dcloudio/uni-app';
+import AppNavBar from '@/components/AppNavBar.vue';
 import FloatingAi from '@/components/FloatingAi.vue';
 import MarkdownView from '@/components/MarkdownView.vue';
-import StateNotice from '@/components/StateNotice.vue';
 import { posts } from '@/data/posts.generated';
 import type { Post } from '@/data/types';
 import { ApiError } from '@/services/http';
@@ -48,7 +48,7 @@ const slug = ref('');
 const ready = ref(false);
 
 const post = computed<Post | undefined>(() => posts.find((item) => item.slug === slug.value));
-const tagLine = computed(() => (post.value?.tags ?? []).map((tag) => `# ${tag}`).join('  ·  '));
+const tagLine = computed(() => (post.value?.tags ?? []).join('  ·  '));
 
 const currentUserId = computed(() => {
   const id = authState.user?.id;
@@ -64,7 +64,6 @@ const commentsLoaded = ref(false);
 const commentsError = ref('');
 
 const publishedCount = computed(() => comments.value.filter((item) => !item.optimistic).length);
-const hasOptimistic = computed(() => comments.value.some((item) => item.optimistic));
 
 function timestampOf(comment: UiComment): number {
   if (!comment.createdAt) return Number.MAX_SAFE_INTEGER;
@@ -118,17 +117,7 @@ const recoveredPending = ref<PendingComment | null>(null);
 
 const draftLength = computed(() => unicodeLength(validateCommentBody(draft.value).value));
 const composerDisabled = computed(() => submitting.value || commentsLoading.value);
-const willRetry = computed(
-  () =>
-    Boolean(pendingRetry.value) &&
-    pendingRetry.value!.userId === currentUserId.value &&
-    pendingRetry.value!.body === draft.value.trim(),
-);
-const submitLabel = computed(() => {
-  if (submitting.value) return '发布中…';
-  if (commentsLoading.value) return '评论加载中…';
-  return willRetry.value ? '重新发送' : '发表评论';
-});
+const submitLabel = computed(() => (submitting.value ? '发送中…' : '发表'));
 const recoveredPreview = computed(() => {
   const body = recoveredPending.value?.body || '';
   return body.length > 90 ? `${body.slice(0, 90)}…` : body;
@@ -305,11 +294,11 @@ function deleteOwn(comment: UiComment): void {
   if (!isOwnComment(comment, uid)) return;
   if (comment.id === '') return;
   uni.showModal({
-    title: '删除这条评论？',
-    content: '删除后无法恢复，其他读者将不再看到它。',
-    confirmText: '删除',
+    title: '确认删除',
+    content: '删掉这条评论？删了就找不回来了。',
+    confirmText: '删掉',
     confirmColor: '#B3443C',
-    cancelText: '保留',
+    cancelText: '算了',
     success: (result) => {
       if (result.confirm) void performDelete(comment);
     },
@@ -360,24 +349,8 @@ async function handleLogin(): Promise<void> {
   }
 }
 
-function goMine(): void {
-  uni.switchTab({
-    url: '/pages/mine/mine',
-    success: () => {
-      uni.showToast({ title: '请先在“我的”页面设置昵称', icon: 'none', duration: 2200 });
-    },
-    fail: () => {
-      uni.showToast({ title: '页面跳转失败，请点击底部“我的”', icon: 'none' });
-    },
-  });
-}
-
-function goArticles(): void {
-  uni.switchTab({ url: '/pages/articles/articles' });
-}
-
 function formatDate(value: string): string {
-  return value.replace(/-/g, '.');
+  return value.slice(0, 10);
 }
 
 onLoad((options) => {
@@ -391,10 +364,6 @@ onLoad((options) => {
   slug.value = decoded;
   ready.value = true;
   const current = post.value;
-  uni.setNavigationBarTitle({
-    title: current ? (current.category === '旅行' ? '旅行 · 海岸线' : '技术 · Rongon') : '文章未找到',
-    fail: () => undefined,
-  });
   if (current) {
     comments.value = [];
     commentsLoaded.value = false;
@@ -419,176 +388,121 @@ onShareAppMessage(() => {
 </script>
 
 <template>
-  <view :class="['page', 'page-stack', themeClass]">
-    <!-- onLoad 之前的极短占位，避免误闪“文章不存在” -->
-    <view v-if="!ready" class="shell detail-loading">
-      <StateNotice mode="loading" title="正在打开文章…" />
+  <view :class="['page', themeClass]">
+    <AppNavBar title="文章" />
+    <view v-if="!ready" class="fd-center">
+      <view class="fd-spinner"></view>
+    </view>
+    <view v-else-if="!post" class="fd-center">
+      <text class="fd-muted-text">文章加载失败</text>
     </view>
 
-    <!-- 未找到文章 -->
-    <view v-else-if="!post" class="shell missing-wrap">
-      <StateNotice
-        mode="empty"
-        title="没有找到这篇文章"
-        description="它可能被移动了，或者链接里的标识不完整。去文章列表看看其他内容吧。"
-      />
-      <button class="btn btn-ink missing-btn" hover-class="btn-hover" @tap="goArticles">返回文章列表</button>
-    </view>
+    <view v-else class="fd-article">
+      <image v-if="post.cover" class="fd-cover" :src="post.cover" mode="aspectFill" />
 
-    <template v-else>
-      <view class="detail-page">
-        <!-- 封面 -->
-        <view v-if="post.cover" class="cover-wrap">
-          <image class="detail-cover" :src="post.cover" mode="aspectFill" />
+      <view class="fd-content">
+        <text class="fd-meta">{{ post.category }} · {{ formatDate(post.date) }} · {{ post.readingMinutes }} 分钟</text>
+        <text class="fd-title serif">{{ post.title }}</text>
+        <text class="fd-summary">{{ post.summary }}</text>
+        <text v-if="tagLine" class="fd-tags">{{ tagLine }}</text>
+        <view class="fd-rule-thick"></view>
+        <view class="fd-body">
+          <MarkdownView :markdown="post.body" :selectable="true" />
         </view>
+        <view class="fd-rule"></view>
 
-        <view class="detail-content">
-          <text class="detail-meta">{{ post.category }} · {{ formatDate(post.date) }} · {{ post.readingMinutes }} 分钟</text>
-          <text class="detail-title serif">{{ post.title }}</text>
-          <text class="detail-summary">{{ post.summary }}</text>
-          <text v-if="tagLine" class="detail-tags">{{ tagLine }}</text>
-          <view class="detail-rule"></view>
-          <view class="article-body">
-            <MarkdownView :markdown="post.body" :selectable="true" />
-          </view>
-        </view>
-      </view>
-
-      <!-- 评论区 -->
-      <view id="comments" class="comments-section">
-        <view class="section-heading">
-          <text class="comments-heading serif">评论</text>
-          <text v-if="publishedCount > 0" class="comments-count">{{ publishedCount }}</text>
-        </view>
-
-        <view class="compose-card">
-          <!-- 未登录 -->
-          <view v-if="!isLoggedIn" class="compose-gate">
-            <text class="compose-title serif">评论需要先登录</text>
-            <text class="compose-desc">登录只用于确认评论作者身份和显示你的昵称。小程序不会获取或展示你的微信头像。</text>
-            <view class="gate-actions">
-              <button
-                class="btn btn-ink gate-btn"
-                hover-class="btn-hover"
-                :loading="loggingIn || authState.busy"
-                :disabled="loggingIn || authState.busy"
-                @tap="handleLogin"
-              >{{ loggingIn || authState.busy ? '正在登录…' : '微信登录' }}</button>
-              <text class="gate-link" hover-class="link-hover" @tap="goMine">去“我的”页面登录 →</text>
-            </view>
-            <text class="gate-hint">只有点击登录后才会调用 wx.login 获取一次性凭证；不会读取或展示微信头像。</text>
-            <view v-if="loginError" class="submit-error">
-              <text class="submit-error-text">{{ loginError }}</text>
-            </view>
+        <view id="comments" class="fd-comments">
+          <view class="fd-comment-heading-row">
+            <text class="fd-comment-heading serif">评论</text>
+            <text v-if="publishedCount > 0" class="fd-comment-count">{{ publishedCount }}</text>
           </view>
 
-          <!-- 已登录但缺昵称 -->
-          <view v-else-if="!hasNickname" class="compose-gate">
-            <text class="compose-title serif">先设置一个昵称</text>
-            <text class="compose-desc">你已登录，但还没有填写昵称。昵称会显示在评论旁边，设置之后才能发表评论。</text>
-            <view class="gate-actions">
-              <button class="btn btn-ink gate-btn" hover-class="btn-hover" @tap="goMine">去“我的”设置昵称</button>
-              <text class="gate-hint gate-hint-inline">1–24 个字符，由你自己填写。</text>
-            </view>
-          </view>
+          <template v-if="isLoggedIn">
+            <text class="fd-comment-as">以 <text class="fd-comment-as-name">{{ myDisplayName || '朋友' }}</text> 的身份发言</text>
 
-          <!-- 可评论 -->
-          <view v-else>
-            <view class="compose-head">
-              <text class="compose-title serif">留下你的想法</text>
-              <text class="compose-as">以“{{ myDisplayName }}”的身份</text>
-            </view>
-
-            <!-- 上次未同步的评论：让用户决定是否恢复，不冒充已发布 -->
-            <view v-if="recoveredPending && !submitting" class="recover-banner">
-              <view class="recover-copy">
-                <text class="recover-title">发现一条上次未同步的评论</text>
-                <text class="recover-preview">{{ recoveredPreview }}</text>
-                <text class="recover-note">它可能没有发送成功，并不代表已发布。恢复后会沿用同一个幂等标识重新发送；如果上次其实已经成功，服务端会返回原评论，不会重复发布。</text>
-              </view>
-              <view class="recover-actions">
-                <button class="btn btn-ink btn-tiny recover-btn" hover-class="btn-hover" @tap="restorePending">恢复到输入框</button>
-                <button class="btn btn-ghost btn-tiny recover-btn" hover-class="btn-hover" @tap="discardRecovered">放弃</button>
+            <view v-if="recoveredPending && !submitting" class="fd-recover">
+              <text class="fd-recover-title">发现一条上次未同步的评论</text>
+              <text class="fd-recover-preview">{{ recoveredPreview }}</text>
+              <view class="fd-recover-actions">
+                <button class="outlined-button fd-recover-btn" hover-class="pressed" @tap="restorePending">恢复到输入框</button>
+                <button class="text-button fd-recover-btn" hover-class="pressed" @tap="discardRecovered">放弃</button>
               </view>
             </view>
 
-            <view :class="['compose-field', draftLength > 1000 ? 'compose-field-over' : '']">
+            <view :class="['fd-field', draftLength > 1000 ? 'fd-field-over' : '']">
               <textarea
-                class="compose-textarea"
+                class="fd-textarea"
                 :value="draft"
                 :maxlength="-1"
                 placeholder="说点什么…（最多 1000 字）"
-                placeholder-class="field-placeholder"
+                placeholder-class="fd-placeholder"
                 :disabled="submitting"
                 :show-confirm-bar="false"
                 :adjust-position="true"
                 :cursor-spacing="24"
                 @input="onDraftInput"
               />
-              <view class="compose-toolbar">
-                <text class="compose-rule">1–1000 字 · 禁止词由服务端判定</text>
-                <text :class="['compose-count', draftLength > 1000 ? 'compose-count-over' : '']">{{ draftLength }}/1000</text>
-              </view>
             </view>
-
-            <view v-if="submitError" class="submit-error">
-              <text class="submit-error-text">{{ submitError }}</text>
+            <view class="fd-field-foot">
+              <text v-if="submitError" class="fd-field-error">{{ submitError }}</text>
+              <view v-else></view>
+              <text :class="['fd-counter', draftLength > 1000 ? 'fd-counter-over' : '']">{{ draftLength }}/1000</text>
             </view>
-
-            <view class="compose-actions">
+            <view class="fd-submit-row">
               <button
-                :class="['btn', 'btn-ink', 'compose-submit', composerDisabled ? 'btn-disabled' : '']"
-                hover-class="btn-hover"
+                :class="['filled-button', 'fd-submit', composerDisabled ? 'fd-disabled' : '']"
+                hover-class="pressed"
                 :disabled="composerDisabled"
-                :loading="submitting"
                 @tap="submitComment"
               >{{ submitLabel }}</button>
-              <text class="compose-note">请勿留下敏感个人信息；发表即表示同意公开展示这条评论。</text>
+            </view>
+          </template>
+
+          <template v-else>
+            <text class="fd-login-note">评论需要先登录。</text>
+            <view class="fd-login-row">
+              <button
+                class="outlined-button fd-login-btn"
+                hover-class="pressed"
+                :disabled="loggingIn || authState.busy"
+                @tap="handleLogin"
+              >{{ loggingIn || authState.busy ? '正在登录…' : '用微信登录' }}</button>
+            </view>
+            <text v-if="loginError" class="fd-error-text">{{ loginError }}</text>
+          </template>
+
+          <view v-if="commentsLoading && !commentsLoaded" class="fd-comments-state">
+            <text class="fd-muted-text">加载中…</text>
+          </view>
+          <view v-else-if="commentsError && comments.length === 0" class="fd-comments-state">
+            <text class="fd-muted-text">{{ commentsError }}</text>
+            <view class="fd-retry-row">
+              <button class="outlined-button fd-retry-btn" hover-class="pressed" @tap="loadComments">重试</button>
             </view>
           </view>
-        </view>
-
-        <!-- 评论列表状态 -->
-        <view v-if="commentsLoading && !commentsLoaded" class="comments-state">
-          <view class="comments-spinner"></view>
-          <text class="comments-state-text">加载中…</text>
-        </view>
-        <view v-else-if="commentsError && comments.length === 0" class="comments-state">
-          <text class="comments-state-title">评论加载失败</text>
-          <text class="comments-state-desc">{{ commentsError }}</text>
-          <button class="btn btn-ghost btn-small comments-retry" hover-class="btn-hover" @tap="loadComments">重新加载</button>
-        </view>
-        <view v-else-if="comments.length === 0" class="comments-state">
-          <text class="comments-empty">还没有评论。第一条留给谁？</text>
-        </view>
-        <view v-else class="comment-list">
-          <view
-            v-for="comment in comments"
-            :key="String(comment.id)"
-            :class="['comment-item', comment.optimistic ? 'comment-optimistic' : '']"
-          >
-            <view class="comment-head">
-              <view class="comment-author-wrap">
-                <text class="comment-author">{{ commentDisplayName(comment) }}</text>
-                <text v-if="isOwnComment(comment, currentUserId) && !comment.optimistic" class="comment-me">我</text>
-                <text v-if="comment.optimistic" class="comment-pending">发送中…</text>
-              </view>
-              <view class="comment-side">
-                <text v-if="!comment.optimistic && formatCommentTime(comment.createdAt)" class="comment-time">{{ formatCommentTime(comment.createdAt) }}</text>
+          <view v-else-if="comments.length === 0" class="fd-comments-state">
+            <text class="fd-muted-text">还没有评论。第一条留给谁？</text>
+          </view>
+          <view v-else class="fd-comment-list">
+            <view v-for="comment in comments" :key="String(comment.id)" class="fd-comment-item">
+              <view class="fd-comment-row">
+                <text class="fd-comment-author">{{ commentDisplayName(comment) }}</text>
+                <text class="fd-comment-dot">·</text>
+                <text class="fd-comment-time">{{ comment.optimistic ? '发送中…' : formatCommentTime(comment.createdAt) }}</text>
+                <view class="fd-comment-grow"></view>
                 <text
                   v-if="isOwnComment(comment, currentUserId) && !comment.optimistic"
-                  :class="['comment-delete', deletingId === String(comment.id) ? 'comment-delete-busy' : '']"
-                  hover-class="link-hover"
+                  :class="['fd-comment-delete', deletingId === String(comment.id) ? 'fd-comment-delete-busy' : '']"
+                  hover-class="pressed"
                   @tap.stop="deleteOwn(comment)"
                 >{{ deletingId === String(comment.id) ? '删除中…' : '删除' }}</text>
               </view>
+              <text class="fd-comment-body">{{ commentBody(comment) }}</text>
             </view>
-            <text class="comment-body">{{ commentBody(comment) }}</text>
           </view>
-          <text v-if="submitting && hasOptimistic" class="comments-tip">评论正在发送；如果失败，这条临时评论会自动撤回，草稿仍会保留，可重新发送。</text>
         </view>
       </view>
-    </template>
+    </view>
     <FloatingAi id="global-ai-fab" />
   </view>
 </template>
@@ -1113,5 +1027,383 @@ onShareAppMessage(() => {
   .comments-spinner {
     animation: none;
   }
+}
+</style>
+
+<style scoped>
+/* 与 Flutter `ui/pages/detail_page.dart` 对齐：题图、报纸式正文、轻量评论区。 */
+.fd-center {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fd-spinner {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 4rpx solid var(--rule);
+  border-top-color: var(--muted);
+  animation: fd-spin 0.9s linear infinite;
+}
+
+@keyframes fd-spin {
+  to { transform: rotate(360deg); }
+}
+
+.fd-muted-text {
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-article {
+  padding-bottom: 96rpx;
+}
+
+.fd-cover {
+  display: block;
+  width: 100%;
+  height: 500rpx;
+  background-color: var(--paper-alt);
+}
+
+.fd-content {
+  padding: 40rpx 40rpx 0;
+}
+
+.fd-meta {
+  display: block;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
+  color: var(--accent);
+}
+
+.fd-title {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 72rpx;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.fd-summary {
+  display: block;
+  margin-top: 24rpx;
+  font-size: 28rpx;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.fd-tags {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-rule-thick {
+  width: 100%;
+  height: 3rpx;
+  margin-top: 36rpx;
+  background-color: var(--ink);
+}
+
+.fd-body {
+  margin-top: 36rpx;
+  width: 100%;
+}
+
+.fd-rule {
+  height: 2rpx;
+  margin-top: 52rpx;
+  background-color: var(--rule);
+}
+
+.fd-comments {
+  margin-top: 28rpx;
+}
+
+.fd-comment-heading-row {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+}
+
+.fd-comment-heading {
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.fd-comment-count {
+  margin-left: 16rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-comment-as {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-comment-as-name {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.fd-recover {
+  margin-top: 16rpx;
+  padding: 20rpx;
+  border: 2rpx solid var(--rule);
+  border-radius: 4rpx;
+  background-color: var(--paper-alt);
+}
+
+.fd-recover-title {
+  display: block;
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.fd-recover-preview {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.fd-recover-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.fd-recover-btn {
+  height: 60rpx;
+  font-size: 24rpx;
+}
+
+.fd-field {
+  margin-top: 16rpx;
+  padding: 16rpx 24rpx;
+  min-height: 190rpx;
+  border: 2rpx solid var(--rule);
+  border-radius: 4rpx;
+  background-color: var(--paper-alt);
+}
+
+.fd-field:focus-within {
+  border-color: var(--accent);
+}
+
+.fd-field-over {
+  border-color: var(--danger);
+}
+
+.fd-textarea {
+  display: block;
+  width: 100%;
+  height: 156rpx;
+  padding: 0;
+  color: var(--ink);
+  font-size: 30rpx;
+  line-height: 1.6;
+  background-color: transparent;
+}
+
+.fd-placeholder {
+  color: var(--muted);
+  font-size: 28rpx;
+}
+
+.fd-field-foot {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 44rpx;
+  margin-top: 4rpx;
+}
+
+.fd-field-error {
+  flex: 1;
+  margin-right: 16rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1rpx;
+  color: var(--danger);
+}
+
+.fd-counter {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-counter-over {
+  color: var(--danger);
+}
+
+.fd-submit-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  margin-top: 8rpx;
+}
+
+.fd-submit {
+  min-width: 128rpx;
+  height: 80rpx;
+  padding: 0 32rpx;
+  font-size: 28rpx;
+}
+
+.fd-disabled {
+  opacity: 0.55;
+}
+
+.fd-login-note {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-login-row {
+  display: flex;
+  flex-direction: row;
+  margin-top: 16rpx;
+}
+
+.fd-login-btn {
+  height: 80rpx;
+  padding: 0 32rpx;
+  border-color: var(--rule);
+  color: var(--ink);
+  font-size: 28rpx;
+}
+
+.fd-error-text {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1rpx;
+  color: var(--danger);
+}
+
+.fd-comments-state {
+  margin-top: 36rpx;
+}
+
+.fd-retry-row {
+  display: flex;
+  flex-direction: row;
+  margin-top: 12rpx;
+}
+
+.fd-retry-btn {
+  height: 72rpx;
+  padding: 0 30rpx;
+  font-size: 26rpx;
+}
+
+.fd-comment-list {
+  margin-top: 36rpx;
+}
+
+.fd-comment-item {
+  margin-bottom: 24rpx;
+}
+
+.fd-comment-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 44rpx;
+}
+
+.fd-comment-author {
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
+  color: var(--accent);
+  word-break: break-all;
+}
+
+.fd-comment-dot {
+  margin: 0 12rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.fd-comment-time {
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 1.2rpx;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.fd-comment-grow {
+  flex: 1;
+}
+
+.fd-comment-delete {
+  padding: 12rpx 0 12rpx 24rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--accent);
+}
+
+.fd-comment-delete-busy {
+  opacity: 0.55;
+}
+
+.fd-comment-body {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: var(--muted);
+  word-break: break-word;
 }
 </style>

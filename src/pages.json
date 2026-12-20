@@ -46,23 +46,25 @@
       "path": "pages/ai/chat",
       "style": {
         "navigationBarTitleText": "AI 助手",
+        "navigationStyle": "custom",
         "disableScroll": true
       }
     }
   ],
   "globalStyle": {
+    "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "Rongon 博客",
-    "navigationBarBackgroundColor": "#F6F1E7",
-    "backgroundColor": "#F6F1E7",
-    "backgroundColorTop": "#F6F1E7",
-    "backgroundColorBottom": "#F6F1E7",
+    "navigationBarBackgroundColor": "#F6F2E9",
+    "backgroundColor": "#F6F2E9",
+    "backgroundColorTop": "#F6F2E9",
+    "backgroundColorBottom": "#F6F2E9",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#7C776D",
-    "selectedColor": "#2F5D82",
-    "backgroundColor": "#FBF8F1",
+    "color": "#6B665C",
+    "selectedColor": "#1F3A5F",
+    "backgroundColor": "#F6F2E9",
     "borderStyle": "white",
     "list": [
       {

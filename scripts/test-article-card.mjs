@@ -1,7 +1,6 @@
 /**
- * 文章卡片外观的静态回归检查（不依赖微信运行时）。
+ * 文章卡片与 Flutter 版式对齐的静态回归检查（不依赖微信运行时）。
  * 运行：node scripts/test-article-card.mjs
- * 防止首页或文章列表重新引入透明的扁平行样式。
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,56 +14,56 @@ function test(name, fn) {
   tests.push({ name, fn });
 }
 
-test('ArticleCard 使用全局卡片外观且不再有 flat 变体', () => {
+test('ArticleCard 是 Flutter PostCard 的透明两栏布局：左侧文字、右侧 120×80 图', () => {
   const card = read('src/components/ArticleCard.vue');
   assert.doesNotMatch(card, /\bflat\b/i);
-  assert.match(card, /class="article-card card"/);
-  assert.match(card, /\.article-card\s*\{[^}]*overflow:\s*hidden/);
-  assert.doesNotMatch(card, /background-color:\s*transparent/);
-  assert.match(card, /class="article-thumb"/, '文章缩略图应保留在右侧');
-  assert.match(card, /post\.tags\.join\('  ·  '\)/, '标签用间隔点排成一行');
+  assert.match(card, /class="article-card"/);
+  assert.match(card, /\.article-card\s*\{[^}]*padding:\s*32rpx 0/);
+  assert.match(card, /\.article-title\s*\{[^}]*font-size:\s*44rpx[^}]*line-height:\s*1\.25/);
+  assert.match(card, /\.article-summary\s*\{[^}]*font-size:\s*24rpx[^}]*line-height:\s*1\.6/);
+  assert.match(card, /\.article-thumb\s*\{[^}]*width:\s*240rpx[^}]*height:\s*160rpx/);
+  assert.match(card, /\.article-thumb\s*\{[^}]*border-radius:\s*0/);
+  assert.match(card, /post\.tags\.join\('  ·  '\)/);
+  assert.doesNotMatch(card, /border-radius:\s*28rpx|box-shadow/);
 });
 
-test('首页和文章列表的 ArticleCard 调用都不传 flat', () => {
-  const pages = [
-    'src/pages/index/index.vue',
-    'src/pages/articles/articles.vue',
-  ];
-  for (const page of pages) {
+test('首页和文章列表都用同一张 ArticleCard，不再传旧变体', () => {
+  for (const page of ['src/pages/index/index.vue', 'src/pages/articles/articles.vue']) {
     const source = read(page);
     assert.match(source, /<ArticleCard\b/, `${page} 应渲染 ArticleCard`);
-    assert.doesNotMatch(source, /\bflat\b/i, `${page} 不应再使用扁平文章样式`);
+    assert.doesNotMatch(source, /\bflat\b/i, `${page} 不应使用旧卡片变体`);
   }
 });
 
-test('详情页改为封面、正文、评论的纵向层级，不再保留相关文章', () => {
+test('详情页改为 Flutter 的题图、纸面正文、评论层级，不再保留相关文章', () => {
   const detail = read('src/pages/article/detail.vue');
   assert.doesNotMatch(detail, /<ArticleCard\b|relatedPosts|related-list/);
-  assert.match(detail, /class="cover-wrap"/);
-  assert.match(detail, /class="detail-title serif"/);
-  assert.match(detail, /class="article-body"/);
-  assert.match(detail, /class="comments-section"/);
+  assert.match(detail, /<AppNavBar title="文章" \/>/);
+  assert.match(detail, /class="fd-cover"/);
+  assert.match(detail, /class="fd-title serif"/);
+  assert.match(detail, /class="fd-body"/);
+  assert.match(detail, /class="fd-comments"/);
+  assert.match(detail, /content: '删掉这条评论？删了就找不回来了。'/);
+  assert.doesNotMatch(detail, /related|继续阅读|KEEP READING/i);
 });
 
-test('统一卡片沿用全局卡片 token（surface / line-soft / 28rpx 圆角）', () => {
+test('全局主题回到 Flutter 的纸色、墨色与细线，没有旧渐变和阴影', () => {
   const app = read('src/App.vue');
-  const cardRule = app.match(/\.card\s*\{([^}]*)\}/s);
-  assert.ok(cardRule, 'App.vue 应定义全局 .card');
-  assert.match(cardRule[1], /background-color:\s*var\(--surface\)/);
-  assert.match(cardRule[1], /border:\s*2rpx solid var\(--line-soft\)/);
-  assert.match(cardRule[1], /border-radius:\s*28rpx/);
+  assert.match(app, /\.theme-light\s*\{[^}]*--paper:\s*#f6f2e9[^}]*--ink:\s*#1a1a1a/s);
+  assert.match(app, /\.theme-dark\s*\{[^}]*--paper:\s*#15161a[^}]*--ink:\s*#e9e5da/s);
+  assert.match(app, /--shadow:\s*none/);
+  assert.doesNotMatch(app, /linear-gradient|radial-gradient/);
+  assert.doesNotMatch(app, /\.card\s*\{/);
 });
 
-test('关于页由数据驱动的统一卡片和 SectionHeader 组成', () => {
+test('关于页采用 Flutter 的纯文字小节，不再有自创卡片和按钮', () => {
   const about = read('src/pages/about/about.vue');
   const site = read('src/data/site.ts');
   assert.match(about, /import SectionHeader from '@\/components\/SectionHeader\.vue'/);
-  assert.match(about, /v-for="section in aboutSections"[^>]*class="about-card card"/);
+  assert.match(about, /v-for="section in aboutSections"/);
   assert.match(about, /<SectionHeader :title="section\.title" \/>/);
-  assert.match(about, /v-for="paragraph in section\.paragraphs"/);
-  assert.match(about, /v-for="bullet in section\.bullets \|\| \[\]"/);
   assert.match(site, /export const aboutSections\b/);
-  assert.doesNotMatch(about, /about-dashboard|paper-card|skill-card|timeline/);
+  assert.doesNotMatch(about, /about-dashboard|paper-card|skill-card|timeline|<button/);
   assert.match(about, /<FloatingAi id="global-ai-fab" tab \/>/);
 });
 

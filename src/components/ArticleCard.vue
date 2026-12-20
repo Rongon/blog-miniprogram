@@ -18,7 +18,7 @@ function open(): void {
 </script>
 
 <template>
-  <view class="article-card card" hover-class="article-hover" @tap="open">
+  <view class="article-card" hover-class="article-hover" @tap="open">
     <view class="article-row">
       <view class="article-main">
         <view class="article-meta">
@@ -36,13 +36,11 @@ function open(): void {
 
 <style scoped>
 .article-card {
-  margin-bottom: 22rpx;
-  padding: 30rpx;
-  overflow: hidden;
+  padding: 32rpx 0;
 }
 
 .article-hover {
-  opacity: 0.86;
+  opacity: 0.72;
 }
 
 .article-row {
@@ -65,33 +63,33 @@ function open(): void {
 
 .article-category {
   flex-shrink: 0;
-  font-size: 21rpx;
+  font-size: 22rpx;
   font-weight: 600;
   line-height: 1.45;
-  letter-spacing: 1.2rpx;
+  letter-spacing: 2.4rpx;
   color: var(--accent);
 }
 
 .article-date {
-  margin-left: 15rpx;
+  margin-left: 16rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 21rpx;
+  font-size: 22rpx;
   font-weight: 600;
   line-height: 1.45;
-  letter-spacing: 1rpx;
+  letter-spacing: 2.4rpx;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .article-title {
   display: -webkit-box;
-  margin-top: 11rpx;
+  margin-top: 12rpx;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  font-size: 42rpx;
+  text-overflow: clip;
+  font-size: 44rpx;
   font-weight: 700;
   line-height: 1.25;
   color: var(--ink);
@@ -99,33 +97,35 @@ function open(): void {
 
 .article-summary {
   display: -webkit-box;
-  margin-top: 11rpx;
+  margin-top: 12rpx;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  font-size: 23rpx;
+  font-size: 24rpx;
   line-height: 1.6;
+  letter-spacing: 0.8rpx;
   color: var(--muted);
 }
 
 .article-tags {
   display: block;
-  margin-top: 15rpx;
+  margin-top: 16rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 21rpx;
+  font-size: 22rpx;
+  font-weight: 600;
   line-height: 1.45;
-  letter-spacing: 0.6rpx;
+  letter-spacing: 2.4rpx;
   color: var(--muted);
 }
 
 .article-thumb {
   flex-shrink: 0;
-  width: 225rpx;
-  height: 150rpx;
-  margin-left: 22rpx;
-  border-radius: 12rpx;
-  background-color: var(--surface-2);
+  width: 240rpx;
+  height: 160rpx;
+  margin-left: 24rpx;
+  border-radius: 0;
+  background-color: var(--paper-alt);
 }
 </style>

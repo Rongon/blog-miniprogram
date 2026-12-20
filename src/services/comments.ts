@@ -131,20 +131,19 @@ export function commentInitial(comment: CommentItem): string {
   return Array.from(name)[0] || '读';
 }
 
-/** 中文友好的时间展示；缺失或非法时间返回空字符串，由界面隐藏。 */
+/** 与 Flutter / Web 同一套相对时间规则；缺失或非法时间返回空字符串。 */
 export function formatCommentTime(value?: string | null): string {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
   const now = new Date();
-  const diff = now.getTime() - date.getTime();
-  if (diff >= 0 && diff < 60 * 1000) return '刚刚';
-  if (diff >= 0 && diff < 60 * 60 * 1000) return `${Math.floor(diff / 60000)} 分钟前`;
-  const sameYear = date.getFullYear() === now.getFullYear();
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60000);
+  if (minutes < 1) return '刚刚';
+  if (minutes < 60) return `${minutes} 分钟前`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} 小时前`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} 天前`;
   const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
-  const month = pad(date.getMonth() + 1);
-  const day = pad(date.getDate());
-  const hour = pad(date.getHours());
-  const minute = pad(date.getMinutes());
-  return sameYear ? `${month}-${day} ${hour}:${minute}` : `${date.getFullYear()}-${month}-${day} ${hour}:${minute}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

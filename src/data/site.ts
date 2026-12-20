@@ -79,8 +79,8 @@ export const aboutSections: AboutSection[] = [
     title: '这个站是怎么做的',
     paragraphs: [],
     bullets: [
-      '文章是 Markdown，放在仓库里；小程序与 Web 共用同一份内容',
-      '登录走微信登录，评论存在自己的 PostgreSQL 里，小程序与 Web 共用一套 /api 接口',
+      '文章是 Markdown，放在仓库里，构建的时候编译成 HTML，浏览器不做这一步',
+      '登录走微信登录，评论存在自己的 PostgreSQL 里，uni-app 与 Web 共用一套 /api 接口',
       '性能优化是逐项实测的，站内保留了两个版本，随时可以对照',
     ],
   },

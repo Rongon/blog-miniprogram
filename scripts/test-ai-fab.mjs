@@ -1,7 +1,6 @@
 /**
- * 全局 AI 悬浮入口的静态回归检查（不依赖微信运行时）。
+ * 全局 AI 悬浮入口的静态回归检查（与 Flutter shell.dart / ai_assistant_button.dart 对齐）。
  * 运行：node scripts/test-ai-fab.mjs
- * 防止漏挂页面、问答页自遮挡，或重新引入旧的静态 AI 入口。
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -21,11 +20,10 @@ const sourceOf = (path) => `src/${path}.vue`;
 
 test('悬浮入口是带无障碍名称的按钮，有按压态并锁住重复跳转', () => {
   const fab = read('src/components/FloatingAi.vue');
-  assert.match(fab, /<button\b[^>]*aria-label="打开 AI 助手"[^>]*@tap="openChat"/s);
-  assert.match(fab, /hover-class="ai-fab-pressed"/);
-  assert.match(fab, /hover-start-time="0"/);
-  assert.match(fab, /hover-stay-time="120"/);
-  assert.match(fab, /<text class="ai-fab-text serif">AI<\/text>/);
+  assert.match(fab, /<button\b[^>]*hover-class="ai-fab-pressed"[^>]*aria-label="打开 AI 助手"[^>]*@tap="openChat"/s);
+  assert.match(fab, /:hover-start-time="0"/);
+  assert.match(fab, /:hover-stay-time="120"/);
+  assert.match(fab, /<text class="ai-fab-text">AI<\/text>/);
   assert.match(fab, /if \(opening\.value\) return;/);
   assert.match(fab, /opening\.value = true;/);
   assert.match(fab, /url: '\/pages\/ai\/chat'/);
@@ -59,25 +57,27 @@ test('五个原生 tabBar 页面传 tab；两个普通详情页不传 tab', () =
   }
 });
 
-test('入口固定在右下角，避开原生 tabBar 与底部安全区，并为内容留出底部空间', () => {
+test('入口按 Flutter 悬浮按钮的 92rpx 纸色圆、墨色描边与轻阴影实现，并按 tab 调整位置', () => {
   const fab = read('src/components/FloatingAi.vue');
   const style = fab.slice(fab.indexOf('<style scoped>'));
   const rule = style.match(/\.ai-fab\s*\{([^}]*)\}/s)?.[1] ?? '';
   assert.match(rule, /position:\s*fixed/);
-  assert.match(rule, /right:\s*30rpx/);
-  assert.match(rule, /bottom:\s*calc\(48rpx \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(rule, /right:\s*32rpx/);
+  assert.match(rule, /bottom:\s*calc\(32rpx \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(rule, /z-index:\s*40/);
-  assert.match(rule, /width:\s*108rpx/);
-  assert.match(rule, /height:\s*108rpx/);
+  assert.match(rule, /width:\s*92rpx/);
+  assert.match(rule, /height:\s*92rpx/);
   assert.match(rule, /border-radius:\s*50%/);
-  assert.match(style, /\.ai-fab-tab\s*\{[^}]*bottom:\s*34rpx/s);
-  assert.match(style, /\.ai-fab-pressed\s*\{[^}]*transform:\s*scale\(0\.94\)/s);
-  assert.match(style, /@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(style, /\.ai-fab-spacer\s*\{[^}]*height:\s*164rpx/s);
-  assert.match(fab, /<view class="ai-fab-spacer" aria-hidden="true"><\/view>/);
+  assert.match(rule, /border:\s*2rpx solid var\(--ink\)/);
+  assert.match(rule, /background-color:\s*var\(--paper\)/);
+  assert.match(rule, /box-shadow:\s*0 4rpx 12rpx rgba\(0, 0, 0, 0\.25\)/);
+  assert.match(style, /\.ai-fab-tab\s*\{[^}]*bottom:\s*32rpx/s);
+  assert.match(style, /\.ai-fab-pressed\s*\{[^}]*opacity:\s*0\.9/s);
+  assert.match(style, /\.ai-fab-text\s*\{[^}]*font-size:\s*27rpx/s);
+  assert.doesNotMatch(fab, /ai-fab-spacer|ai-fab-layer/);
 });
 
-test('旧 AI 入口已移除，首页改为 Flutter 结构的题图、最近文章、项目与图集', () => {
+test('首页采用 Flutter 的题图、最近文章、项目与图集；旧 AI 入口已移除', () => {
   const index = read(sourceOf('pages/index/index'));
   const about = read(sourceOf('pages/about/about'));
   const mine = read(sourceOf('pages/mine/mine'));
@@ -89,11 +89,11 @@ test('旧 AI 入口已移除，首页改为 Flutter 结构的题图、最近文�
   }
   assert.doesNotMatch(index, /问 AI 助手/);
   assert.doesNotMatch(index, /class="ai-entry|ai-entry-hover|hero-btn-ghost/);
-  assert.doesNotMatch(index, /开始阅读/, '旧首页主视觉按钮已随重设计移除');
-  assert.match(index, /class="hero-card card"/);
+  assert.doesNotMatch(index, /开始阅读|class="hero-card/);
+  assert.match(index, /<view class="hero">/);
   assert.match(index, /class="hero-title serif"/);
-  assert.match(index, /<SectionHeader title="最近写的" trailing="全部文章 →"/);
-  assert.match(index, /<SectionHeader title="做过的项目" trailing="全部项目 →"/);
+  assert.match(index, /<SectionHeader title="最近写的" trailing="全部文章 →" @trailing="goArticles" \/>/);
+  assert.match(index, /<SectionHeader title="做过的项目" trailing="全部项目 →" @trailing="goProjects" \/>/);
   assert.match(index, /<SectionHeader title="风景图片" \/>/);
   assert.match(index, /posts\.slice\(0, 8\)/, '首页展示最近 8 篇文章');
   assert.doesNotMatch(about, /class="ai-cta|ai-cta-/);

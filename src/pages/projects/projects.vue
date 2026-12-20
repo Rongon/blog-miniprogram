@@ -24,17 +24,15 @@ onShow(() => {
 <template>
   <view :class="['page', 'page-tab', themeClass]">
     <view class="projects-page">
-      <view class="page-heading">
-        <text class="display-title serif">项目</text>
-        <text class="display-subtitle">做过的、以及正在做的</text>
-      </view>
+      <text class="page-title serif">项目</text>
+      <text class="page-subtitle">做过的、以及正在做的</text>
 
-      <SectionHeader :title="blogProject.title" />
-      <view class="project-card card" hover-class="tap-hover" @tap="openProject">
+      <view class="project" hover-class="pressed" @tap="openProject">
+        <SectionHeader :title="blogProject.title" />
         <text class="project-meta">{{ blogProject.meta }}</text>
         <text class="project-desc">{{ blogProject.description }}</text>
-        <view class="project-stack">
-          <text v-for="tech in blogProject.stack" :key="tech" class="stack-tag">{{ tech }}</text>
+        <view class="tag-wrap">
+          <text v-for="tech in blogProject.stack" :key="tech" class="rect-tag">{{ tech }}</text>
         </view>
         <text class="project-more">看细节 →</text>
       </view>
@@ -45,85 +43,76 @@ onShow(() => {
 
 <style scoped>
 .projects-page {
-  padding: 45rpx 28rpx 64rpx;
+  padding: 48rpx 40rpx 80rpx;
 }
 
-.page-heading {
-  padding: 0 4rpx;
-}
-
-.display-title {
+.page-title {
   display: block;
-  font-size: 56rpx;
+  font-size: 60rpx;
   font-weight: 700;
   line-height: 1.15;
   color: var(--ink);
 }
 
-.display-subtitle {
+.page-subtitle {
   display: block;
-  margin-top: 11rpx;
-  font-size: 21rpx;
+  margin-top: 12rpx;
+  font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: 1.2rpx;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
   color: var(--muted);
 }
 
-.project-card {
-  padding: 32rpx;
-  margin-bottom: 24rpx;
-}
-
-.tap-hover {
-  opacity: 0.86;
+.project {
+  margin-top: 16rpx;
 }
 
 .project-meta {
   display: block;
-  font-size: 21rpx;
+  font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: 1.2rpx;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
   color: var(--accent);
 }
 
 .project-desc {
   display: block;
-  margin-top: 19rpx;
-  font-size: 26rpx;
+  margin-top: 20rpx;
+  font-size: 28rpx;
   line-height: 1.7;
   color: var(--ink);
 }
 
-.project-stack {
+.tag-wrap {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  margin-top: 19rpx;
+  gap: 12rpx;
+  margin-top: 20rpx;
 }
 
-.stack-tag {
-  margin-right: 11rpx;
-  margin-bottom: 11rpx;
-  padding: 6rpx 15rpx;
-  border: 2rpx solid var(--line);
-  border-radius: 6rpx;
-  background-color: var(--surface-2);
-  color: var(--ink-2);
-  font-size: 21rpx;
+.rect-tag {
+  display: inline-block;
+  padding: 6rpx 16rpx;
+  border: 2rpx solid var(--rule);
+  border-radius: 0;
+  background-color: var(--paper-alt);
+  color: var(--muted);
+  font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: 1rpx;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
 }
 
 .project-more {
   display: block;
-  margin-top: 11rpx;
-  font-size: 21rpx;
+  margin-top: 24rpx;
+  font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: 1.2rpx;
+  line-height: 1.35;
+  letter-spacing: 2.4rpx;
   color: var(--accent);
 }
 </style>

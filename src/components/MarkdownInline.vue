@@ -75,7 +75,7 @@ function onTokenTap(token: InlineToken): void {
 
 .md-bold {
   font-weight: 700;
-  color: var(--ink);
+  color: var(--md-ink, var(--ink));
 }
 
 .md-italic {
@@ -88,17 +88,19 @@ function onTokenTap(token: InlineToken): void {
 }
 
 .md-link {
-  color: var(--accent);
+  color: var(--md-link, var(--accent));
   text-decoration: underline;
 }
 
 .md-inline-code {
-  font-family: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  font-size: 0.88em;
+  font-family: var(--md-inline-sans, 'STSong', 'Songti SC', serif);
+  font-size: 0.9em;
+  font-weight: 400;
   line-height: inherit;
-  color: var(--code-inline-ink);
-  background-color: var(--code-inline-bg);
-  border-radius: 8rpx;
-  padding: 2rpx 10rpx;
+  color: var(--md-ink, var(--ink));
+  background-color: var(--md-code-bg, var(--code-inline-bg));
+  border-radius: var(--md-inline-radius, 8rpx);
+  border: var(--md-inline-border, none);
+  padding: var(--md-inline-pad, 2rpx 10rpx);
 }
 </style>
