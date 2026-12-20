@@ -1,19 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
-import AppMasthead from '@/components/AppMasthead.vue';
 import ArticleCard from '@/components/ArticleCard.vue';
 import FloatingAi from '@/components/FloatingAi.vue';
+import SectionHeader from '@/components/SectionHeader.vue';
 import { posts } from '@/data/posts.generated';
-import { projects } from '@/data/projects';
-import { site } from '@/data/site';
+import { blogProject, site } from '@/data/site';
 import { applyNativeTheme, useTheme } from '@/stores/theme';
 
 const { themeClass } = useTheme();
-
-const featuredPost = computed(() => posts[0]);
-const moreRecent = computed(() => posts.slice(1, 3));
-const homePhotos = computed(() => site.gallery.slice(0, 5));
+const recentPosts = computed(() => posts.slice(0, 8));
+const gallery = computed(() => site.gallery);
 
 function goTab(url: string): void {
   uni.switchTab({
@@ -32,12 +29,17 @@ function goProjects(): void {
   goTab('/pages/projects/projects');
 }
 
-function goAbout(): void {
-  goTab('/pages/about/about');
+function openProject(): void {
+  uni.navigateTo({
+    url: '/pages/project/detail?slug=blog',
+    fail: () => {
+      uni.showToast({ title: '项目打开失败，请重试', icon: 'none' });
+    },
+  });
 }
 
 function previewPhoto(index: number): void {
-  const urls = homePhotos.value.map((photo) => photo.src);
+  const urls = gallery.value.map((photo) => photo.src);
   uni.previewImage({
     urls,
     current: urls[index],
@@ -54,101 +56,38 @@ onShow(() => {
 
 <template>
   <view :class="['page', 'page-tab', themeClass]">
-    <view class="shell">
-      <AppMasthead section="首页 · HOME" />
-    </view>
-
-    <!-- 主视觉：真实题图 + 站点定位 -->
-    <view class="shell">
-      <view class="hero-card">
-        <image class="hero-image" :src="site.heroImage" mode="aspectFill" />
-        <view class="hero-shade"></view>
-        <view class="hero-caption">
-          <text class="hero-caption-text">{{ site.heroCaption }}</text>
+    <view class="home">
+      <!-- 首页：标题、题图与近作，版式与 Flutter 端一致 -->
+      <view class="hero-card card">
+        <view class="hero-head">
+          <text class="hero-title serif">{{ site.heroTitle }}</text>
+          <text class="hero-subtitle">{{ site.heroSubtitle }}</text>
         </view>
-        <view class="hero-content">
-          <text class="hero-eyebrow"> {{ site.name }} · {{ site.positioning }}</text>
-          <text class="hero-title serif">把代码写好，</text>
-          <text class="hero-title serif">把路上的风景记下来。</text>
-          <text class="hero-desc">这里记录前端性能、TypeScript 与工程化实践，也收藏旅行途中的照片和偶尔的思考。</text>
-          <view class="hero-actions">
-            <button class="btn hero-btn-primary" hover-class="btn-hover" @tap="goArticles">开始阅读</button>
+        <image class="hero-image" :src="site.heroImage" mode="aspectFill" />
+        <text class="hero-caption">{{ site.heroCaption }}</text>
+      </view>
+
+      <SectionHeader title="最近写的" trailing="全部文章 →" @trailing="goArticles" />
+      <ArticleCard v-for="post in recentPosts" :key="post.slug" :post="post" />
+
+      <SectionHeader title="做过的项目" trailing="全部项目 →" @trailing="goProjects" />
+      <view class="project-card card" hover-class="tap-hover" @tap="openProject">
+        <text class="project-meta">{{ blogProject.meta }}</text>
+        <text class="project-title serif">{{ blogProject.title }}</text>
+        <text class="project-desc">{{ blogProject.description }}</text>
+        <view class="project-stack">
+          <text v-for="tech in blogProject.stack" :key="tech" class="stack-tag">{{ tech }}</text>
+        </view>
+        <text class="project-more">看细节 →</text>
+      </view>
+
+      <SectionHeader title="风景图片" />
+      <view class="gallery-card card">
+        <view class="gallery-grid">
+          <view v-for="(photo, index) in gallery" :key="photo.src" class="gallery-cell" @tap="previewPhoto(index)">
+            <image class="gallery-image" :src="photo.src" mode="aspectFill" lazy-load />
           </view>
         </view>
-      </view>
-
-      <view class="hero-stats">
-        <view class="stat-item">
-          <text class="stat-value serif">{{ posts.length }}</text>
-          <text class="stat-label">篇原创文章</text>
-        </view>
-        <view class="stat-line"></view>
-        <view class="stat-item">
-          <text class="stat-value serif">{{ projects.length }}</text>
-          <text class="stat-label">个开源项目</text>
-        </view>
-        <view class="stat-line"></view>
-        <view class="stat-item">
-          <text class="stat-value serif">2026</text>
-          <text class="stat-label">仍在持续更新</text>
-        </view>
-      </view>
-    </view>
-
-    <!-- 最近文章 -->
-    <view class="shell">
-      <view class="section-head">
-        <view class="section-head-copy">
-          <text class="eyebrow">最近更新</text>
-          <text class="section-title">新写下的文字</text>
-        </view>
-        <text class="section-more" hover-class="link-hover" @tap="goArticles">全部文章 →</text>
-      </view>
-      <ArticleCard :post="featuredPost" :index="1" :show-cover="true" />
-      <ArticleCard v-for="(post, index) in moreRecent" :key="post.slug" :post="post" :index="index + 2" />
-    </view>
-
-    <!-- 站点简介 -->
-    <view class="shell">
-      <view class="about-card card">
-        <text class="eyebrow">关于这个站</text>
-        <text class="about-title serif">{{ site.heroTitle }}</text>
-        <text class="about-text">{{ site.heroLede }}</text>
-        <view class="about-links">
-          <text class="mini-link" hover-class="link-hover" @tap="goAbout">认识 Rongon →</text>
-          <text class="mini-link about-link-right" hover-class="link-hover" @tap="goProjects">看看项目 →</text>
-        </view>
-      </view>
-    </view>
-
-    <!-- 摄影：真实旅程照片 -->
-    <view class="shell">
-      <view class="section-head">
-        <view class="section-head-copy">
-          <text class="eyebrow">镜头里的间隙</text>
-          <text class="section-title">不只写代码</text>
-        </view>
-        <text class="section-more" hover-class="link-hover" @tap="goAbout">关于与旅途 →</text>
-      </view>
-    </view>
-    <scroll-view class="photo-strip" scroll-x>
-      <view class="photo-strip-inner">
-        <view v-for="(photo, index) in homePhotos" :key="photo.src" class="photo-card" @tap="previewPhoto(index)">
-          <image class="photo-thumb" :src="photo.src" mode="aspectFill" lazy-load />
-          <text class="photo-caption">{{ photo.alt }}</text>
-        </view>
-        <view class="photo-end">
-          <text class="photo-end-text">更多照片</text>
-          <text class="photo-end-link" @tap="goAbout">关于页 →</text>
-        </view>
-      </view>
-    </scroll-view>
-
-    <view class="shell">
-      <view class="home-footer">
-        <view class="footer-rule"></view>
-        <text class="footer-text">© 2026 Rongon · 写代码，也记录风景</text>
-        <text class="footer-sub">文章与照片均为原创记录 · 小程序版</text>
       </view>
     </view>
     <FloatingAi id="global-ai-fab" tab />
@@ -156,281 +95,141 @@ onShow(() => {
 </template>
 
 <style scoped>
-/* 主视觉 */
+.home {
+  padding: 28rpx 28rpx 52rpx;
+}
+
 .hero-card {
-  position: relative;
-  height: 800rpx;
-  border-radius: 36rpx;
   overflow: hidden;
-  background-color: #1b1d22;
-  box-shadow: 0 22rpx 54rpx rgba(24, 21, 17, 0.24);
 }
 
-.hero-image {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.hero-shade {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(180deg, rgba(15, 18, 23, 0.12) 0%, rgba(15, 18, 23, 0.34) 38%, rgba(14, 17, 22, 0.9) 100%);
-}
-
-.hero-caption {
-  position: absolute;
-  top: 26rpx;
-  left: 26rpx;
-  padding: 8rpx 20rpx;
-  border-radius: 999rpx;
-  background-color: rgba(16, 19, 24, 0.45);
-  border: 1rpx solid rgba(255, 250, 240, 0.3);
-}
-
-.hero-caption-text {
-  color: rgba(255, 248, 235, 0.92);
-  font-size: 21rpx;
-  line-height: 1.5;
-  letter-spacing: 1rpx;
-}
-
-.hero-content {
-  position: absolute;
-  left: 34rpx;
-  right: 34rpx;
-  bottom: 38rpx;
-  display: flex;
-  flex-direction: column;
-}
-
-.hero-eyebrow {
-  color: #f2c9a8;
-  font-size: 22rpx;
-  line-height: 1.5;
-  letter-spacing: 2rpx;
-  margin-bottom: 16rpx;
+.hero-head {
+  padding: 38rpx 34rpx 0;
 }
 
 .hero-title {
   display: block;
-  color: #fff7e9;
-  font-size: 52rpx;
+  font-size: 68rpx;
   font-weight: 700;
-  line-height: 1.38;
-  letter-spacing: 1rpx;
-  text-shadow: 0 4rpx 18rpx rgba(0, 0, 0, 0.28);
+  line-height: 1.15;
+  color: var(--ink);
 }
 
-.hero-desc {
-  margin-top: 20rpx;
-  color: rgba(255, 248, 235, 0.86);
-  font-size: 27rpx;
-  line-height: 1.8;
+.hero-subtitle {
+  display: block;
+  margin-top: 22rpx;
+  font-size: 26rpx;
+  line-height: 1.7;
+  color: var(--muted);
 }
 
-.hero-actions {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin-top: 30rpx;
+.hero-image {
+  display: block;
+  width: 100%;
+  height: 347rpx;
+  margin-top: 36rpx;
+  background-color: var(--surface-2);
 }
 
-.hero-btn-primary {
-  height: 82rpx;
-  padding: 0 36rpx;
-  border-radius: 22rpx;
-  background-color: #fbf5ea;
-  color: #223140;
-  font-size: 28rpx;
-  font-weight: 700;
+.hero-caption {
+  display: block;
+  padding: 15rpx 34rpx 30rpx;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1.2rpx;
+  color: var(--muted);
 }
 
-/* 数字栏 */
-.hero-stats {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 26rpx;
-  padding: 26rpx 18rpx 6rpx;
+.project-card {
+  padding: 32rpx;
+  margin-bottom: 4rpx;
 }
 
-.stat-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
+.tap-hover {
+  opacity: 0.86;
 }
 
-.stat-value {
-  font-size: 44rpx;
+.project-meta {
+  display: block;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1.2rpx;
+  color: var(--accent);
+}
+
+.project-title {
+  display: block;
+  margin-top: 11rpx;
+  font-size: 42rpx;
   font-weight: 700;
   line-height: 1.25;
   color: var(--ink);
 }
 
-.stat-label {
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  line-height: 1.5;
-  color: var(--muted);
-  text-align: center;
-}
-
-.stat-line {
-  width: 2rpx;
-  height: 52rpx;
-  background-color: var(--line-soft);
-  flex-shrink: 0;
-}
-
-.section-head-copy {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.link-hover {
-  opacity: 0.6;
-}
-
-/* 站点简介 */
-.about-card {
-  margin-top: 34rpx;
-  padding: 36rpx 32rpx 30rpx;
-  background-image: linear-gradient(135deg, var(--surface) 0%, var(--bg-elev) 100%);
-}
-
-.about-title {
+.project-desc {
   display: block;
-  margin-top: 14rpx;
-  font-size: 40rpx;
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--ink);
-}
-
-.about-text {
-  display: block;
-  margin-top: 16rpx;
-  font-size: 28rpx;
-  line-height: 1.85;
-  color: var(--ink-2);
-}
-
-.about-links {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 26rpx;
-  padding-top: 22rpx;
-  border-top: 2rpx solid var(--line-soft);
-}
-
-.about-link-right {
-  margin-left: auto;
-}
-
-/* 横向照片带 */
-.photo-strip {
-  width: 100%;
-  white-space: nowrap;
-}
-
-.photo-strip-inner {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: flex-start;
-  padding: 4rpx 32rpx 18rpx;
-}
-
-.photo-card {
-  width: 300rpx;
-  margin-right: 20rpx;
-  flex-shrink: 0;
-}
-
-.photo-thumb {
-  display: block;
-  width: 300rpx;
-  height: 390rpx;
-  border-radius: 24rpx;
-  background-color: var(--surface-2);
-  box-shadow: var(--shadow-soft);
-}
-
-.photo-caption {
-  display: block;
-  margin-top: 12rpx;
+  margin-top: 15rpx;
   font-size: 23rpx;
-  line-height: 1.55;
-  color: var(--muted);
-  white-space: normal;
-}
-
-.photo-end {
-  width: 220rpx;
-  height: 390rpx;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: 24rpx;
-  border: 2rpx dashed var(--line);
-  background-color: var(--bg-elev);
-}
-
-.photo-end-text {
-  font-size: 25rpx;
-  color: var(--muted);
   line-height: 1.6;
+  color: var(--muted);
 }
 
-.photo-end-link {
-  margin-top: 10rpx;
-  font-size: 26rpx;
-  font-weight: 600;
-  color: var(--accent);
-  line-height: 1.6;
-}
-
-.home-footer {
-  padding-top: 48rpx;
-  padding-bottom: 20rpx;
+.project-stack {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 19rpx;
 }
 
-.footer-rule {
-  width: 56rpx;
-  height: 6rpx;
+.stack-tag {
+  margin-right: 11rpx;
+  margin-bottom: 11rpx;
+  padding: 6rpx 15rpx;
+  border: 2rpx solid var(--line);
   border-radius: 6rpx;
-  background-color: var(--warm);
-  margin-bottom: 22rpx;
-}
-
-.footer-text {
-  font-size: 24rpx;
+  background-color: var(--surface-2);
   color: var(--ink-2);
-  line-height: 1.7;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1rpx;
 }
 
-.footer-sub {
-  margin-top: 4rpx;
-  font-size: 22rpx;
-  color: var(--muted);
-  line-height: 1.7;
+.project-more {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1.2rpx;
+  color: var(--accent);
+}
+
+.gallery-card {
+  padding: 14rpx;
+}
+
+.gallery-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.gallery-cell {
+  width: calc((100% - 24rpx) / 3);
+  height: 212rpx;
+  margin-bottom: 12rpx;
+  overflow: hidden;
+  border-radius: 14rpx;
+  background-color: var(--surface-2);
+}
+
+.gallery-image {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 </style>

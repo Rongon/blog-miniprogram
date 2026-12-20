@@ -2,18 +2,10 @@
 import { computed } from 'vue';
 import type { Post } from '@/data/types';
 
-const props = withDefaults(
-  defineProps<{
-    post: Post;
-    index?: number;
-    showCover?: boolean;
-  }>(),
-  { index: 0, showCover: false },
-);
+const props = defineProps<{ post: Post }>();
 
-const displayDate = computed(() => props.post.date.replace(/-/g, '.'));
-const indexLabel = computed(() => (props.index > 0 ? (props.index < 10 ? `0${props.index}` : String(props.index)) : ''));
-const visibleTags = computed(() => props.post.tags.slice(0, 3));
+const meta = computed(() => `${props.post.date} · ${props.post.readingMinutes} 分钟`);
+const tags = computed(() => props.post.tags.join('  ·  '));
 
 function open(): void {
   uni.navigateTo({
@@ -26,30 +18,26 @@ function open(): void {
 </script>
 
 <template>
-  <view :class="['article-card', 'card', showCover ? 'article-with-cover' : '']" hover-class="article-hover" @tap="open">
-    <image v-if="showCover && post.cover" class="article-cover" :src="post.cover" mode="aspectFill" lazy-load />
-    <view class="article-body">
-      <view class="article-top">
-        <text v-if="indexLabel" class="article-index serif">{{ indexLabel }}</text>
-        <text class="article-category">{{ post.category }}</text>
-        <text class="article-date">{{ displayDate }}</text>
-      </view>
-      <text class="article-title serif">{{ post.title }}</text>
-      <text v-if="!showCover || index > 1" class="article-summary">{{ post.summary }}</text>
-      <view class="article-foot">
-        <view class="article-tags">
-          <text v-for="tag in visibleTags" :key="tag" class="article-tag"># {{ tag }}</text>
+  <view class="article-card card" hover-class="article-hover" @tap="open">
+    <view class="article-row">
+      <view class="article-main">
+        <view class="article-meta">
+          <text class="article-category">{{ post.category }}</text>
+          <text class="article-date">{{ meta }}</text>
         </view>
-        <text class="article-read">{{ post.readingMinutes }} 分钟</text>
+        <text class="article-title serif">{{ post.title }}</text>
+        <text class="article-summary">{{ post.summary }}</text>
+        <text v-if="tags" class="article-tags">{{ tags }}</text>
       </view>
+      <image v-if="post.cover" class="article-thumb" :src="post.cover" mode="aspectFill" lazy-load />
     </view>
   </view>
 </template>
 
 <style scoped>
 .article-card {
-  position: relative;
-  margin-bottom: 24rpx;
+  margin-bottom: 22rpx;
+  padding: 30rpx;
   overflow: hidden;
 }
 
@@ -57,103 +45,87 @@ function open(): void {
   opacity: 0.86;
 }
 
-.article-cover {
-  display: block;
-  width: 100%;
-  height: 330rpx;
-  background-color: var(--surface-2);
-}
-
-.article-body {
-  padding: 28rpx 30rpx 26rpx;
-}
-
-.article-top {
+.article-row {
   display: flex;
   flex-direction: row;
-  align-items: center;
-  margin-bottom: 14rpx;
+  align-items: flex-start;
 }
 
-.article-index {
-  font-size: 40rpx;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--warm);
-  margin-right: 18rpx;
-}
-
-.article-category {
-  font-size: 22rpx;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 2rpx;
-  color: var(--accent);
-  padding: 4rpx 16rpx;
-  border-radius: 999rpx;
-  background-color: var(--accent-soft);
-}
-
-.article-date {
-  margin-left: auto;
-  padding-left: 16rpx;
-  font-size: 23rpx;
-  line-height: 1.4;
-  color: var(--muted);
-  letter-spacing: 1rpx;
-  font-variant-numeric: tabular-nums;
-}
-
-.article-title {
-  display: block;
-  font-size: 38rpx;
-  font-weight: 700;
-  line-height: 1.48;
-  color: var(--ink);
-  letter-spacing: 0.4rpx;
-}
-
-.article-with-cover .article-title {
-  font-size: 42rpx;
-  line-height: 1.45;
-}
-
-.article-summary {
-  display: block;
-  margin-top: 14rpx;
-  font-size: 27rpx;
-  line-height: 1.75;
-  color: var(--ink-2);
-}
-
-.article-foot {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 20rpx;
-}
-
-.article-tags {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
+.article-main {
   flex: 1;
   min-width: 0;
 }
 
-.article-tag {
-  font-size: 23rpx;
-  line-height: 1.5;
-  color: var(--muted);
-  margin-right: 20rpx;
+.article-meta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
 }
 
-.article-read {
+.article-category {
   flex-shrink: 0;
-  font-size: 23rpx;
-  line-height: 1.5;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1.2rpx;
+  color: var(--accent);
+}
+
+.article-date {
+  margin-left: 15rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1rpx;
   color: var(--muted);
-  padding-left: 16rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.article-title {
+  display: -webkit-box;
+  margin-top: 11rpx;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 42rpx;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.article-summary {
+  display: -webkit-box;
+  margin-top: 11rpx;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 23rpx;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.article-tags {
+  display: block;
+  margin-top: 15rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 21rpx;
+  line-height: 1.45;
+  letter-spacing: 0.6rpx;
+  color: var(--muted);
+}
+
+.article-thumb {
+  flex-shrink: 0;
+  width: 225rpx;
+  height: 150rpx;
+  margin-left: 22rpx;
+  border-radius: 12rpx;
+  background-color: var(--surface-2);
 }
 </style>

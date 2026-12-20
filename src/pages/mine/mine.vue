@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
-import AppMasthead from '@/components/AppMasthead.vue';
 import FloatingAi from '@/components/FloatingAi.vue';
-import { posts } from '@/data/posts.generated';
-import { projects } from '@/data/projects';
-import { ApiError } from '@/services/http';
+import SectionHeader from '@/components/SectionHeader.vue';
+import { API_BASE, ApiError } from '@/services/http';
 import { unicodeLength, useAuth, validateNickname } from '@/stores/auth';
 import { applyNativeTheme, useTheme } from '@/stores/theme';
 
 const { state: authState, isLoggedIn, needsNickname, loginWithWechat, fetchMe, updateNickname, logout } = useAuth();
-const { isDark, themeClass, themeLabel, setTheme } = useTheme();
+const { isDark, themeClass, setTheme } = useTheme();
 
 const editingNickname = ref(false);
 const nicknameDraft = ref('');
@@ -25,12 +23,18 @@ const displayName = computed(() => {
   return checked.valid ? checked.value : '';
 });
 
-const nicknameLength = computed(() => unicodeLength(nicknameDraft.value.trim()));
-
-const greeting = computed(() => {
-  if (!isLoggedIn.value) return '你好，陌生的读者';
-  return displayName.value ? `你好，${displayName.value}` : '你好，新朋友';
+const avatarInitial = computed(() => {
+  if (!isLoggedIn.value) return '?';
+  const first = Array.from(displayName.value || '新')[0];
+  return first ? first.toUpperCase() : '?';
 });
+
+const accountStatus = computed(() => {
+  if (!isLoggedIn.value) return '微信登录后可评论';
+  return displayName.value ? '已登录 · 可以评论' : '已登录 · 还差一个昵称';
+});
+
+const nicknameLength = computed(() => unicodeLength(nicknameDraft.value.trim()));
 
 function messageOf(error: unknown, fallback: string): string {
   if (error instanceof ApiError) return error.message || fallback;
@@ -163,10 +167,6 @@ function confirmLogout(): void {
   });
 }
 
-function goAbout(): void {
-  uni.switchTab({ url: '/pages/about/about' });
-}
-
 onShow(() => {
   applyNativeTheme();
   void refreshProfile();
@@ -175,67 +175,52 @@ onShow(() => {
 
 <template>
   <view :class="['page', 'page-tab', themeClass]">
-    <view class="shell">
-      <AppMasthead section="我的 · ME" />
+    <view class="mine-page">
+      <text class="mine-title serif">我的</text>
 
-      <!-- 个人头部 -->
-      <view class="profile-card">
-        <view class="profile-pattern" aria-hidden="true">
-          <text class="profile-ring profile-ring-one"></text>
-          <text class="profile-ring profile-ring-two"></text>
-        </view>
-        <view class="profile-top">
-          <view class="profile-mark">
-            <text class="profile-mark-text serif">R.</text>
+      <view class="account-card card">
+        <view class="account-row">
+          <view class="account-avatar">
+            <text class="account-avatar-text serif">{{ avatarInitial }}</text>
           </view>
-          <view class="profile-heading">
-            <text class="profile-kicker">{{ isLoggedIn ? '微信读者 · 已登录' : '访客 · 未登录' }}</text>
-            <text class="profile-name serif">{{ greeting }}</text>
+          <view class="account-main">
+            <text class="account-name">{{ isLoggedIn ? (displayName || '新朋友') : '未登录' }}</text>
+            <text class="account-status">{{ accountStatus }}</text>
           </view>
-        </view>
-        <text class="profile-desc">
-          {{ isLoggedIn
-            ? '这里只保留一个昵称和登录凭证。小程序不提供头像上传或展示，也不读取你的微信头像和昵称。'
-            : '登录只用于设置昵称、发表评论与管理自己的评论。小程序不获取你的微信头像或昵称，昵称由你自己填写。' }}
-        </text>
-
-        <!-- 已登录操作 -->
-        <view v-if="isLoggedIn" class="profile-actions">
-          <button class="btn btn-warm btn-small profile-btn" hover-class="btn-hover" :disabled="refreshing" @tap="openNicknameEditor">
-            {{ displayName ? '修改昵称' : '设置昵称' }}
-          </button>
-          <button class="btn btn-ghost btn-small profile-btn" hover-class="btn-hover" @tap="confirmLogout">退出登录</button>
-        </view>
-
-        <!-- 未登录操作 -->
-        <view v-else class="profile-actions">
           <button
-            class="btn btn-warm profile-login-btn"
+            v-if="!isLoggedIn"
+            class="btn btn-ink account-btn"
             hover-class="btn-hover"
             :loading="loggingIn || authState.busy"
             :disabled="loggingIn || authState.busy"
             @tap="handleLogin"
-          >{{ loggingIn || authState.busy ? '正在登录…' : '微信登录' }}</button>
+          >{{ loggingIn || authState.busy ? '登录中…' : '微信登录' }}</button>
+          <button v-else class="btn btn-ghost account-btn" hover-class="btn-hover" @tap="confirmLogout">退出</button>
         </view>
-        <text v-if="!isLoggedIn" class="profile-hint">登录时会调用 wx.login 获取一次性凭证，不会弹出头像或昵称授权框。</text>
+
+        <view v-if="isLoggedIn" class="account-links">
+          <text class="account-link" hover-class="link-hover" @tap="openNicknameEditor">
+            {{ displayName ? '修改昵称' : '设置昵称' }}
+          </text>
+          <text class="account-note">登录只用于确认评论身份和显示昵称，不在小程序里展示微信头像。</text>
+        </view>
+        <text v-else class="account-note">登录只用于确认评论身份和显示昵称，不获取或展示你的微信头像。</text>
       </view>
 
-      <!-- 同步错误 / 未设置昵称提示 -->
       <view v-if="refreshError" class="sync-error">
         <text class="sync-error-text">{{ refreshError }}</text>
-        <button class="btn btn-soft btn-small sync-btn" hover-class="btn-hover" :disabled="refreshing" @tap="refreshProfile">重新同步</button>
+        <button class="btn btn-ghost btn-small sync-btn" hover-class="btn-hover" :disabled="refreshing" @tap="refreshProfile">重新同步</button>
       </view>
 
       <view v-if="isLoggedIn && needsNickname && !editingNickname" class="nickname-banner">
         <view class="nickname-banner-copy">
-          <text class="nickname-banner-title">还差一个昵称</text>
-          <text class="nickname-banner-text">设置昵称后才能发表评论。评论会显示这个昵称，可以随时在“我的”修改。</text>
+          <text class="nickname-banner-title serif">还差一个昵称</text>
+          <text class="nickname-banner-text">设置昵称后才能发表评论，可以随时在“我的”修改。</text>
         </view>
-        <button class="btn btn-warm btn-small nickname-banner-btn" hover-class="btn-hover" @tap="openNicknameEditor">设置昵称</button>
+        <button class="btn btn-ink btn-small nickname-banner-btn" hover-class="btn-hover" @tap="openNicknameEditor">设置昵称</button>
       </view>
 
-      <!-- 昵称编辑面板 -->
-      <view v-if="isLoggedIn && editingNickname" class="nickname-panel">
+      <view v-if="isLoggedIn && editingNickname" class="nickname-panel card">
         <view class="nickname-panel-head">
           <view class="nickname-panel-titles">
             <text class="eyebrow">NICKNAME</text>
@@ -262,10 +247,10 @@ onShow(() => {
           <text :class="['nickname-count', nicknameLength > 24 ? 'nickname-count-over' : '']">{{ nicknameLength }}/24</text>
         </view>
         <text v-if="nicknameError" class="nickname-error-text">{{ nicknameError }}</text>
-        <text v-else class="nickname-rule">1–24 个字符（按 Unicode 字符计数，一个汉字、一个 emoji 都算一个），首尾空格会自动去掉，不能包含换行等控制字符。以后端校验为准。</text>
+        <text v-else class="nickname-rule">1–24 个字符（按 Unicode 字符计数），首尾空格会自动去掉，不能包含换行等控制字符。以后端校验为准。</text>
         <view class="nickname-panel-actions">
           <button
-            class="btn btn-accent btn-small nickname-save-btn"
+            class="btn btn-ink btn-small nickname-save-btn"
             hover-class="btn-hover"
             :loading="savingNickname"
             :disabled="savingNickname"
@@ -276,72 +261,36 @@ onShow(() => {
         </view>
       </view>
 
-      <!-- 登录后能做什么 -->
-      <view class="section">
-        <view class="section-head">
-          <view class="section-head-copy">
-            <text class="eyebrow">ACCOUNT</text>
-            <text class="section-title">登录后可以做什么</text>
+      <view class="mine-section card">
+        <SectionHeader title="外观" />
+        <view class="setting-row">
+          <view class="list-icon">
+            <text class="list-icon-text serif">{{ isDark ? '☾' : '☀' }}</text>
           </view>
+          <view class="setting-copy">
+            <text class="setting-title">深浅色</text>
+            <text class="setting-desc">{{ isDark ? '深色 · 适合夜间阅读' : '浅色 · 暖米白纸页' }}</text>
+          </view>
+          <switch class="setting-switch" :checked="isDark" color="#2F5D82" @change="onThemeChange" />
         </view>
-        <view class="perk-card">
-          <view class="perk-row">
-            <text class="perk-num serif">01</text>
-            <view class="perk-copy">
-              <text class="perk-title">设置或修改昵称</text>
-              <text class="perk-desc">昵称保存在站点的用户资料里，不读取微信昵称，也不展示头像。</text>
-            </view>
+      </view>
+
+      <view class="mine-section card">
+        <SectionHeader title="服务端" />
+        <view class="setting-row">
+          <view class="list-icon">
+            <text class="list-icon-text serif">▤</text>
           </view>
-          <view class="perk-row">
-            <text class="perk-num serif">02</text>
-            <view class="perk-copy">
-              <text class="perk-title">发表评论</text>
-              <text class="perk-desc">评论内容 1–1000 字，不能包含站点禁止词；30 秒内最多发表一条评论。</text>
-            </view>
-          </view>
-          <view class="perk-row">
-            <text class="perk-num serif">03</text>
-            <view class="perk-copy">
-              <text class="perk-title">管理自己的评论</text>
-              <text class="perk-desc">只有登录后发表的评论才会显示作者身份；你可以删除自己发过的评论，删除前会再次确认。</text>
-            </view>
+          <view class="setting-copy">
+            <text class="setting-title">服务端地址</text>
+            <text class="setting-desc setting-url">{{ API_BASE }}/api</text>
           </view>
         </view>
       </view>
 
-      <!-- 外观 -->
-      <view class="section">
-        <view class="section-head">
-          <view class="section-head-copy">
-            <text class="eyebrow">APPEARANCE</text>
-            <text class="section-title">外观与偏好</text>
-          </view>
-        </view>
-        <view class="setting-card">
-          <view class="setting-row">
-            <view class="setting-copy">
-              <text class="setting-title">深色模式</text>
-              <text class="setting-desc">{{ isDark ? '现在是深色纸页，适合夜间阅读。' : '现在是暖米白纸页，接近纸张的阅读感。' }}首次使用会跟随系统，手动切换后会记住选择。</text>
-            </view>
-            <switch class="setting-switch" :checked="isDark" color="#2F5D82" @change="onThemeChange" />
-          </view>
-          <view class="setting-divider"></view>
-          <view class="setting-row setting-row-link" hover-class="setting-row-hover" @tap="goAbout">
-            <view class="setting-copy">
-              <text class="setting-title">关于这个站</text>
-              <text class="setting-desc">{{ posts.length }} 篇文章、{{ projects.length }} 个开源项目，以及这个站为什么一直在做性能实验。</text>
-            </view>
-            <text class="setting-arrow">→</text>
-          </view>
-        </view>
-      </view>
-
-      <!-- 说明 -->
-      <view class="privacy-note">
-        <text class="privacy-title">关于账号与隐私</text>
-        <text class="privacy-text">小程序没有注册表单，也不会读取或上传你的微信头像。登录凭证只保存在本机存储中，用于向站点证明你的身份；退出登录会立即清除。若登录状态失效，页面会提示重新登录。</text>
-        <text class="privacy-text">评论提交后对其他读者可见，请不要在评论里留下敏感个人信息。站点会按评论规则检查长度、频率和禁止词。</text>
-        <text class="privacy-sign serif">Rongon · {{ themeLabel }}</text>
+      <view class="mine-section card">
+        <SectionHeader title="关于这个站" />
+        <text class="about-site-text">小程序端与 Web 端同一份内容：文章随小程序打包，离线也能读；微信登录与评论走同一套 Express + PostgreSQL 接口（www.nognor.com/api）。</text>
       </view>
     </view>
     <FloatingAi id="global-ai-fab" tab />
@@ -349,132 +298,113 @@ onShow(() => {
 </template>
 
 <style scoped>
-.profile-card {
-  position: relative;
-  margin-top: 8rpx;
-  padding: 36rpx 30rpx 30rpx;
-  border-radius: 34rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
-  overflow: hidden;
+.mine-page {
+  padding: 36rpx 28rpx 64rpx;
 }
 
-.profile-pattern {
-  position: absolute;
-  right: -70rpx;
-  top: -84rpx;
-  width: 320rpx;
-  height: 320rpx;
-  pointer-events: none;
+.mine-title {
+  display: block;
+  padding: 0 4rpx;
+  font-size: 56rpx;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
 }
 
-.profile-ring {
-  position: absolute;
-  border-radius: 50%;
-  border: 2rpx solid var(--line-soft);
+.account-card {
+  margin-top: 28rpx;
+  padding: 30rpx 28rpx 26rpx;
 }
 
-.profile-ring-one {
-  right: 0;
-  top: 0;
-  width: 280rpx;
-  height: 280rpx;
-}
-
-.profile-ring-two {
-  right: 46rpx;
-  top: 46rpx;
-  width: 188rpx;
-  height: 188rpx;
-  border-color: var(--warm-soft);
-}
-
-.profile-top {
-  position: relative;
+.account-row {
   display: flex;
   flex-direction: row;
   align-items: center;
 }
 
-.profile-mark {
-  width: 108rpx;
-  height: 108rpx;
-  border-radius: 30rpx;
-  background-color: var(--ink);
+.account-avatar {
+  flex-shrink: 0;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  border: 2rpx solid var(--line);
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  box-shadow: inset 0 0 0 4rpx rgba(255, 255, 255, 0.08);
+  background-color: var(--surface-2);
 }
 
-.profile-mark-text {
-  font-size: 50rpx;
+.account-avatar-text {
+  font-size: 40rpx;
   font-weight: 700;
   line-height: 1;
-  color: var(--bg);
-  letter-spacing: -2rpx;
+  color: var(--ink);
 }
 
-.profile-heading {
+.account-main {
   flex: 1;
   min-width: 0;
-  margin-left: 24rpx;
+  margin-left: 22rpx;
   display: flex;
   flex-direction: column;
 }
 
-.profile-kicker {
-  font-size: 22rpx;
-  font-weight: 600;
-  line-height: 1.6;
-  letter-spacing: 1rpx;
-  color: var(--warm);
-}
-
-.profile-name {
-  margin-top: 6rpx;
-  font-size: 42rpx;
+.account-name {
+  font-size: 32rpx;
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--ink);
   word-break: break-all;
 }
 
-.profile-desc {
-  position: relative;
-  display: block;
-  margin-top: 24rpx;
-  font-size: 26rpx;
-  line-height: 1.85;
-  color: var(--ink-2);
+.account-status {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 1rpx;
+  color: var(--muted);
 }
 
-.profile-actions {
-  position: relative;
+.account-btn {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.btn-ink {
+  background-color: var(--ink);
+  color: var(--surface);
+  border: 2rpx solid var(--ink);
+}
+
+.account-links {
   display: flex;
   flex-direction: row;
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 26rpx;
+  margin-top: 20rpx;
 }
 
-.profile-btn {
-  margin-right: 16rpx;
+.account-link {
+  margin-right: 18rpx;
+  padding: 6rpx 0;
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--accent);
 }
 
-.profile-login-btn {
-  width: 100%;
-}
-
-.profile-hint {
-  position: relative;
-  display: block;
+.account-note {
+  flex: 1;
+  min-width: 280rpx;
   margin-top: 16rpx;
   font-size: 22rpx;
-  line-height: 1.75;
+  line-height: 1.7;
   color: var(--muted);
+}
+
+.account-links .account-note {
+  margin-top: 0;
 }
 
 .sync-error {
@@ -491,7 +421,7 @@ onShow(() => {
 .sync-error-text {
   flex: 1;
   min-width: 0;
-  font-size: 25rpx;
+  font-size: 24rpx;
   line-height: 1.7;
   color: var(--danger);
 }
@@ -507,7 +437,7 @@ onShow(() => {
   align-items: center;
   margin-top: 20rpx;
   padding: 26rpx 24rpx;
-  border-radius: 24rpx;
+  border-radius: 26rpx;
   background-color: var(--warm-soft);
   border: 2rpx solid var(--warm-line, rgba(180, 106, 67, 0.22));
 }
@@ -528,7 +458,7 @@ onShow(() => {
 
 .nickname-banner-text {
   margin-top: 6rpx;
-  font-size: 24rpx;
+  font-size: 23rpx;
   line-height: 1.7;
   color: var(--ink-2);
 }
@@ -539,12 +469,8 @@ onShow(() => {
 }
 
 .nickname-panel {
-  margin-top: 20rpx;
-  padding: 32rpx 28rpx 30rpx;
-  border-radius: 28rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--accent-line, rgba(47, 93, 130, 0.24));
-  box-shadow: var(--shadow-soft);
+  margin-top: 22rpx;
+  padding: 30rpx 28rpx;
 }
 
 .nickname-panel-head {
@@ -570,16 +496,16 @@ onShow(() => {
 .nickname-close {
   flex-shrink: 0;
   padding: 8rpx 0 8rpx 24rpx;
-  font-size: 25rpx;
+  font-size: 24rpx;
   line-height: 1.6;
   color: var(--muted);
 }
 
 .nickname-help {
   display: block;
-  margin-top: 14rpx;
-  font-size: 25rpx;
-  line-height: 1.8;
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  line-height: 1.75;
   color: var(--ink-2);
 }
 
@@ -589,7 +515,7 @@ onShow(() => {
   align-items: center;
   margin-top: 22rpx;
   padding: 0 22rpx;
-  height: 96rpx;
+  height: 92rpx;
   border-radius: 20rpx;
   background-color: var(--bg-elev);
   border: 2rpx solid var(--line);
@@ -602,9 +528,9 @@ onShow(() => {
 .nickname-input {
   flex: 1;
   min-width: 0;
-  height: 92rpx;
-  font-size: 29rpx;
-  line-height: 92rpx;
+  height: 88rpx;
+  font-size: 28rpx;
+  line-height: 88rpx;
   color: var(--ink);
 }
 
@@ -616,7 +542,7 @@ onShow(() => {
 .nickname-count {
   flex-shrink: 0;
   margin-left: 16rpx;
-  font-size: 23rpx;
+  font-size: 22rpx;
   line-height: 1.5;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -638,8 +564,8 @@ onShow(() => {
 .nickname-rule {
   display: block;
   margin-top: 12rpx;
-  font-size: 23rpx;
-  line-height: 1.75;
+  font-size: 22rpx;
+  line-height: 1.7;
   color: var(--muted);
 }
 
@@ -658,98 +584,41 @@ onShow(() => {
 .nickname-later {
   width: 100%;
   margin-top: 14rpx;
-  font-size: 23rpx;
+  font-size: 22rpx;
   line-height: 1.7;
   color: var(--muted);
 }
 
-.section {
-  margin-top: 42rpx;
-}
-
-.section-head-copy {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.perk-card {
-  margin-top: 18rpx;
-  padding: 8rpx 28rpx;
-  border-radius: 28rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
-}
-
-.perk-row {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  padding: 26rpx 0;
-  border-bottom: 2rpx solid var(--line-soft);
-}
-
-.perk-row:last-child {
-  border-bottom: none;
-}
-
-.perk-num {
-  width: 64rpx;
-  flex-shrink: 0;
-  font-size: 34rpx;
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--warm);
-  letter-spacing: 1rpx;
-}
-
-.perk-copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.perk-title {
-  font-size: 28rpx;
-  font-weight: 600;
-  line-height: 1.6;
-  color: var(--ink);
-}
-
-.perk-desc {
-  margin-top: 6rpx;
-  font-size: 25rpx;
-  line-height: 1.75;
-  color: var(--ink-2);
-}
-
-.setting-card {
-  margin-top: 18rpx;
-  padding: 0 28rpx;
-  border-radius: 28rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
-  overflow: hidden;
+.mine-section {
+  margin-top: 24rpx;
+  padding: 4rpx 28rpx 10rpx;
 }
 
 .setting-row {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 28rpx 0;
+  min-height: 104rpx;
+  padding: 12rpx 0 20rpx;
+  border-top: 2rpx solid var(--line-soft);
 }
 
-.setting-row-link {
-  margin: 0 -28rpx;
-  padding: 28rpx;
+.list-icon {
+  flex-shrink: 0;
+  width: 54rpx;
+  height: 54rpx;
+  margin-right: 18rpx;
+  border-radius: 14rpx;
+  background-color: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.setting-row-hover {
-  background-color: var(--bg-elev);
+.list-icon-text {
+  font-size: 30rpx;
+  line-height: 1;
+  color: var(--ink);
 }
 
 .setting-copy {
@@ -760,71 +629,42 @@ onShow(() => {
 }
 
 .setting-title {
-  font-size: 28rpx;
-  font-weight: 600;
-  line-height: 1.6;
+  font-size: 29rpx;
+  font-weight: 700;
+  line-height: 1.55;
   color: var(--ink);
 }
 
 .setting-desc {
-  margin-top: 6rpx;
-  font-size: 24rpx;
-  line-height: 1.75;
+  margin-top: 2rpx;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 1rpx;
   color: var(--muted);
+  word-break: break-all;
+}
+
+.setting-url {
+  letter-spacing: 0;
+  word-break: break-all;
 }
 
 .setting-switch {
   flex-shrink: 0;
-  margin-left: 20rpx;
+  margin-left: 18rpx;
   transform: scale(0.86);
   transform-origin: right center;
 }
 
-.setting-arrow {
-  flex-shrink: 0;
-  margin-left: 18rpx;
-  font-size: 32rpx;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-.setting-divider {
-  height: 2rpx;
-  background-color: var(--line-soft);
-}
-
-.privacy-note {
-  margin-top: 40rpx;
-  padding: 30rpx 28rpx;
-  border-radius: 26rpx;
-  background-color: var(--bg-elev);
-  border: 2rpx dashed var(--line);
-}
-
-.privacy-title {
+.about-site-text {
   display: block;
-  font-size: 26rpx;
-  font-weight: 700;
-  line-height: 1.6;
-  color: var(--ink);
-}
-
-.privacy-text {
-  display: block;
-  margin-top: 12rpx;
-  font-size: 24rpx;
-  line-height: 1.85;
-  color: var(--ink-2);
-}
-
-.privacy-sign {
-  display: block;
-  margin-top: 22rpx;
+  padding: 6rpx 2rpx 24rpx;
+  border-top: 2rpx solid var(--line-soft);
+  padding-top: 22rpx;
   font-size: 23rpx;
-  font-style: italic;
-  line-height: 1.6;
+  line-height: 1.75;
   color: var(--muted);
-  text-align: right;
 }
 
 .link-hover {

@@ -96,7 +96,7 @@ onShow(() => {
 page {
   background-color: #f6f1e7;
   color: #25231f;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  font-family: 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'STSong', 'SimSun', serif;
   font-size: 30rpx;
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
@@ -278,6 +278,12 @@ image {
 .btn-soft {
   background-color: var(--accent-soft);
   color: var(--accent);
+}
+
+.btn-ink {
+  background-color: var(--ink);
+  color: var(--surface);
+  border: 2rpx solid var(--ink);
 }
 
 .btn-warm {

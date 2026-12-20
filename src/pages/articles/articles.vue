@@ -1,28 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
-import AppMasthead from '@/components/AppMasthead.vue';
 import ArticleCard from '@/components/ArticleCard.vue';
 import FloatingAi from '@/components/FloatingAi.vue';
-import StateNotice from '@/components/StateNotice.vue';
 import { posts } from '@/data/posts.generated';
+import { siteSubtitle } from '@/data/site';
 import { applyNativeTheme, useTheme } from '@/stores/theme';
 
 const { themeClass } = useTheme();
 
 const categories = computed(() => ['全部', ...Array.from(new Set(posts.map((post) => post.category)))]);
+
 const allTags = computed(() => {
-  const seen = new Set<string>();
-  const result: string[] = [];
+  const counts = new Map<string, number>();
   for (const post of posts) {
     for (const tag of post.tags) {
-      if (!seen.has(tag)) {
-        seen.add(tag);
-        result.push(tag);
-      }
+      counts.set(tag, (counts.get(tag) || 0) + 1);
     }
   }
-  return result;
+  return Array.from(counts, ([name, postCount]) => ({ name, postCount }));
 });
 
 const activeCategory = ref('全部');
@@ -42,11 +38,6 @@ const filteredPosts = computed(() => {
 
 const hasFilter = computed(() => activeCategory.value !== '全部' || Boolean(activeTag.value) || Boolean(keyword.value.trim()));
 
-const resultSummary = computed(() => {
-  if (!hasFilter.value) return `共 ${posts.length} 篇，按时间从新到旧排列`;
-  return `找到 ${filteredPosts.value.length} 篇匹配「${keyword.value.trim() || activeTag.value || activeCategory.value}」的文章`;
-});
-
 function selectCategory(category: string): void {
   activeCategory.value = category;
 }
@@ -65,6 +56,10 @@ function onSearchConfirm(): void {
   }
 }
 
+function clearKeyword(): void {
+  keyword.value = '';
+}
+
 function resetFilters(): void {
   activeCategory.value = '全部';
   activeTag.value = '';
@@ -78,90 +73,63 @@ onShow(() => {
 
 <template>
   <view :class="['page', 'page-tab', themeClass]">
-    <view class="shell">
-      <AppMasthead section="文章 · ARTICLES" />
-    </view>
-
-    <view class="shell">
-      <view class="list-head">
-        <text class="eyebrow">WRITING / 持续记录</text>
-        <text class="page-title serif">把踩过的坑，<br />写成能复用的地图。</text>
-        <text class="page-lead">前端性能、TypeScript、工程化，还有一路上的风景。按分类、标签或关键词，找到你现在想读的那一篇。</text>
+    <view class="articles-page">
+      <view class="page-heading">
+        <text class="display-title serif">技术博客</text>
+        <text class="display-subtitle">{{ siteSubtitle }}</text>
       </view>
 
-      <!-- 搜索 -->
-      <view class="search-box">
+      <view class="search-box card">
         <text class="search-icon">⌕</text>
         <input
           class="search-input"
           :value="keyword"
-          placeholder="搜索标题、摘要或标签"
+          placeholder="搜标题、摘要或标签…"
           placeholder-class="search-placeholder"
           confirm-type="search"
           type="text"
           @input="onKeywordInput"
           @confirm="onSearchConfirm"
         />
-        <text v-if="keyword" class="search-clear" @tap="keyword = ''">清除</text>
+        <text v-if="keyword" class="search-clear" @tap="clearKeyword">×</text>
       </view>
 
-      <!-- 分类 -->
-      <view class="filter-block">
-        <text class="filter-label">分类</text>
-        <view class="chip-row">
-          <view
-            v-for="category in categories"
-            :key="category"
-            :class="['chip', activeCategory === category ? 'chip-active' : '']"
-            hover-class="chip-hover"
-            @tap="selectCategory(category)"
-          >
-            <text class="chip-text">{{ category }}</text>
-          </view>
+      <view class="category-row">
+        <view
+          v-for="category in categories"
+          :key="category"
+          :class="['filter-chip', activeCategory === category ? 'filter-chip-active' : '']"
+          hover-class="filter-chip-hover"
+          @tap="selectCategory(category)"
+        >
+          <text class="filter-chip-text">{{ category }}</text>
         </view>
       </view>
 
-      <!-- 标签 -->
-      <view class="filter-block">
-        <text class="filter-label">标签</text>
-        <scroll-view class="tag-scroll" scroll-x :show-scrollbar="false">
-          <view class="tag-row">
-            <view
-              v-for="tag in allTags"
-              :key="tag"
-              :class="['tag-chip', activeTag === tag ? 'tag-chip-active' : '']"
-              hover-class="chip-hover"
-              @tap="toggleTag(tag)"
-            >
-              <text class="tag-chip-text"># {{ tag }}</text>
-            </view>
+      <scroll-view class="tag-scroll" scroll-x :show-scrollbar="false">
+        <view class="tag-row">
+          <view
+            v-for="tag in allTags"
+            :key="tag.name"
+            :class="['tag-chip', activeTag === tag.name ? 'tag-chip-active' : '']"
+            hover-class="filter-chip-hover"
+            @tap="toggleTag(tag.name)"
+          >
+            <text class="tag-chip-text">{{ tag.name }} {{ tag.postCount }}</text>
           </view>
-        </scroll-view>
-      </view>
+        </view>
+      </scroll-view>
 
       <view class="result-bar">
-        <text class="result-text">{{ resultSummary }}</text>
-        <text v-if="hasFilter" class="result-reset" hover-class="link-hover" @tap="resetFilters">清除筛选</text>
+        <text class="result-count">共 {{ filteredPosts.length }} 篇</text>
+        <text v-if="hasFilter" class="result-reset" hover-class="link-hover" @tap="resetFilters">清除全部筛选</text>
       </view>
 
       <view v-if="filteredPosts.length" class="article-list">
-        <ArticleCard
-          v-for="(post, index) in filteredPosts"
-          :key="post.slug"
-          :post="post"
-          :index="index + 1"
-          :show-cover="index === 0"
-        />
-        <view class="list-end">
-          <view class="list-end-line"></view>
-          <text class="list-end-text">{{ hasFilter ? '以上是符合筛选条件的文章' : '已经读到最早的一篇了' }}</text>
-          <view class="list-end-line"></view>
-        </view>
+        <ArticleCard v-for="post in filteredPosts" :key="post.slug" :post="post" />
       </view>
-
-      <view v-else class="empty-wrap">
-        <StateNotice mode="empty" title="没有找到匹配的文章" description="换一个关键词，或者清除标签与分类限制，再看看全部内容。" />
-        <button class="btn btn-soft btn-small empty-action" hover-class="btn-hover" @tap="resetFilters">查看全部文章</button>
+      <view v-else class="empty-state">
+        <text class="empty-text">没有匹配的文章。试试清除全部筛选。</text>
       </view>
     </view>
     <FloatingAi id="global-ai-fab" tab />
@@ -169,78 +137,104 @@ onShow(() => {
 </template>
 
 <style scoped>
-.list-head {
-  padding: 8rpx 0 30rpx;
+.articles-page {
+  padding: 36rpx 28rpx 64rpx;
 }
 
-.list-head .page-title {
+.page-heading {
+  padding: 0 4rpx;
+}
+
+.display-title {
   display: block;
-  margin-top: 16rpx;
+  font-size: 56rpx;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
 }
 
-.list-head .page-lead {
+.display-subtitle {
   display: block;
-  margin-top: 18rpx;
+  margin-top: 9rpx;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1.2rpx;
+  color: var(--muted);
 }
 
-/* 搜索框 */
 .search-box {
   display: flex;
   flex-direction: row;
   align-items: center;
-  height: 92rpx;
-  padding: 0 26rpx;
-  border-radius: 26rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
+  height: 84rpx;
+  margin-top: 23rpx;
+  padding: 0 24rpx;
+  border-radius: 22rpx;
   box-shadow: var(--shadow-soft);
 }
 
 .search-icon {
-  font-size: 40rpx;
+  flex-shrink: 0;
+  width: 38rpx;
+  font-size: 38rpx;
   line-height: 1;
   color: var(--muted);
-  margin-right: 14rpx;
-  margin-top: -4rpx;
 }
 
 .search-input {
   flex: 1;
   min-width: 0;
-  height: 92rpx;
-  font-size: 28rpx;
-  line-height: 92rpx;
+  height: 84rpx;
+  font-size: 27rpx;
+  line-height: 84rpx;
   color: var(--ink);
 }
 
 .search-placeholder {
   color: var(--muted);
-  font-size: 28rpx;
+  opacity: 0.75;
 }
 
 .search-clear {
   flex-shrink: 0;
-  padding-left: 20rpx;
-  font-size: 24rpx;
-  color: var(--accent);
-  line-height: 1.5;
-}
-
-.filter-block {
-  margin-top: 28rpx;
-}
-
-.filter-label {
-  display: block;
-  margin-bottom: 14rpx;
-  font-size: 22rpx;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: 2rpx;
+  padding: 14rpx 4rpx 14rpx 20rpx;
+  font-size: 34rpx;
+  line-height: 1;
   color: var(--muted);
 }
 
-.chip-hover {
+.category-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 19rpx;
+}
+
+.filter-chip {
+  margin-right: 15rpx;
+  margin-bottom: 15rpx;
+  padding: 8rpx 24rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid var(--line);
+  background-color: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.filter-chip-active {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.filter-chip-text {
+  font-size: 23rpx;
+  line-height: 1.45;
+  font-weight: 600;
+  color: inherit;
+}
+
+.filter-chip-hover {
   opacity: 0.72;
 }
 
@@ -258,27 +252,26 @@ onShow(() => {
 
 .tag-chip {
   flex-shrink: 0;
-  margin-right: 14rpx;
-  padding: 10rpx 22rpx;
+  margin-right: 15rpx;
+  padding: 7rpx 22rpx;
   border-radius: 999rpx;
-  border: 2rpx solid var(--line-soft);
-  background-color: var(--bg-elev);
-}
-
-.tag-chip-active {
-  border-color: var(--warm);
-  background-color: var(--warm-soft);
-}
-
-.tag-chip-text {
-  font-size: 24rpx;
-  line-height: 1.5;
+  border: 2rpx solid var(--line);
+  background-color: var(--surface-2);
   color: var(--ink-2);
 }
 
-.tag-chip-active .tag-chip-text {
-  color: var(--warm);
+.tag-chip-active {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.tag-chip-text {
+  font-size: 21rpx;
+  line-height: 1.45;
   font-weight: 600;
+  letter-spacing: 0.6rpx;
+  color: inherit;
 }
 
 .result-bar {
@@ -286,64 +279,38 @@ onShow(() => {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  margin-top: 32rpx;
-  margin-bottom: 18rpx;
-  padding-bottom: 20rpx;
-  border-bottom: 2rpx solid var(--line-soft);
+  margin-top: 18rpx;
+  margin-bottom: 10rpx;
+  padding: 0 4rpx;
 }
 
-.result-text {
-  flex: 1;
-  min-width: 0;
-  font-size: 24rpx;
-  line-height: 1.6;
+.result-count {
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 1.2rpx;
   color: var(--muted);
 }
 
 .result-reset {
-  flex-shrink: 0;
-  margin-left: 20rpx;
   font-size: 24rpx;
-  font-weight: 600;
+  line-height: 1.45;
   color: var(--accent);
-  line-height: 1.6;
+  font-weight: 600;
 }
 
 .link-hover {
   opacity: 0.6;
 }
 
-.article-list {
-  padding-top: 4rpx;
+.empty-state {
+  padding: 90rpx 20rpx;
+  text-align: center;
 }
 
-.list-end {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  padding: 36rpx 0 26rpx;
-}
-
-.list-end-line {
-  width: 52rpx;
-  height: 2rpx;
-  background-color: var(--line);
-}
-
-.list-end-text {
-  margin: 0 18rpx;
-  font-size: 22rpx;
-  line-height: 1.6;
+.empty-text {
+  font-size: 25rpx;
+  line-height: 1.7;
   color: var(--muted);
-}
-
-.empty-wrap {
-  padding: 12rpx 0 30rpx;
-}
-
-.empty-action {
-  display: block;
-  margin: 0 auto;
 }
 </style>

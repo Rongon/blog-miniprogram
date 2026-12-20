@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad, onShareAppMessage, onShow } from '@dcloudio/uni-app';
-import ArticleCard from '@/components/ArticleCard.vue';
 import FloatingAi from '@/components/FloatingAi.vue';
 import MarkdownView from '@/components/MarkdownView.vue';
 import StateNotice from '@/components/StateNotice.vue';
@@ -12,7 +11,6 @@ import {
   commentBody,
   commentDisplayName,
   commentErrorMessage,
-  commentInitial,
   createComment,
   deleteComment,
   fetchComments,
@@ -50,30 +48,7 @@ const slug = ref('');
 const ready = ref(false);
 
 const post = computed<Post | undefined>(() => posts.find((item) => item.slug === slug.value));
-const postIndex = computed(() => posts.findIndex((item) => item.slug === slug.value));
-const prevPost = computed<Post | null>(() => (postIndex.value > 0 ? posts[postIndex.value - 1] : null));
-const nextPost = computed<Post | null>(() =>
-  postIndex.value >= 0 && postIndex.value < posts.length - 1 ? posts[postIndex.value + 1] : null,
-);
-
-function relatedScore(candidate: Post, current: Post): number {
-  let score = candidate.category === current.category ? 3 : 0;
-  for (const tag of candidate.tags) {
-    if (current.tags.includes(tag)) score += 1;
-  }
-  return score;
-}
-
-const relatedPosts = computed<Post[]>(() => {
-  const current = post.value;
-  if (!current) return [];
-  return posts
-    .filter((item) => item.slug !== current.slug)
-    .map((item) => ({ item, score: relatedScore(item, current) }))
-    .sort((a, b) => b.score - a.score || (a.item.date < b.item.date ? 1 : -1))
-    .slice(0, 3)
-    .map((entry) => entry.item);
-});
+const tagLine = computed(() => (post.value?.tags ?? []).map((tag) => `# ${tag}`).join('  ·  '));
 
 const currentUserId = computed(() => {
   const id = authState.user?.id;
@@ -401,20 +376,6 @@ function goArticles(): void {
   uni.switchTab({ url: '/pages/articles/articles' });
 }
 
-function openPost(target: Post | null): void {
-  if (!target) return;
-  uni.redirectTo({
-    url: `/pages/article/detail?slug=${encodeURIComponent(target.slug)}`,
-    fail: () => {
-      uni.showToast({ title: '文章打开失败，请稍后重试', icon: 'none' });
-    },
-  });
-}
-
-function scrollToTop(): void {
-  uni.pageScrollTo({ scrollTop: 0, duration: 300, fail: () => undefined });
-}
-
 function formatDate(value: string): string {
   return value.replace(/-/g, '.');
 }
@@ -460,7 +421,7 @@ onShareAppMessage(() => {
 <template>
   <view :class="['page', 'page-stack', themeClass]">
     <!-- onLoad 之前的极短占位，避免误闪“文章不存在” -->
-    <view v-if="!ready" class="shell">
+    <view v-if="!ready" class="shell detail-loading">
       <StateNotice mode="loading" title="正在打开文章…" />
     </view>
 
@@ -471,256 +432,160 @@ onShareAppMessage(() => {
         title="没有找到这篇文章"
         description="它可能被移动了，或者链接里的标识不完整。去文章列表看看其他内容吧。"
       />
-      <button class="btn missing-btn" hover-class="btn-hover" @tap="goArticles">返回文章列表</button>
+      <button class="btn btn-ink missing-btn" hover-class="btn-hover" @tap="goArticles">返回文章列表</button>
     </view>
 
     <template v-else>
-      <view class="shell">
-        <!-- 面包屑 -->
-        <view class="crumbs">
-          <text class="crumb-link" hover-class="link-hover" @tap="goArticles">文章</text>
-          <text class="crumb-sep">/</text>
-          <text class="crumb-text">{{ post.category }}</text>
-        </view>
-
-        <!-- 标题区 -->
-        <view class="article-head">
-          <view class="head-kicker">
-            <text class="eyebrow">{{ post.category === '旅行' ? 'TRAVEL JOURNAL' : 'ENGINEERING NOTES' }}</text>
-            <text class="head-date">{{ formatDate(post.date) }}</text>
-          </view>
-          <text class="detail-title serif">{{ post.title }}</text>
-          <text class="detail-summary">{{ post.summary }}</text>
-          <view class="detail-meta">
-            <view class="meta-item">
-              <text class="meta-key">作者</text>
-              <text class="meta-value">Rongon</text>
-            </view>
-            <view class="meta-dot"></view>
-            <view class="meta-item">
-              <text class="meta-key">阅读</text>
-              <text class="meta-value">{{ post.readingMinutes }} 分钟</text>
-            </view>
-            <view class="meta-dot"></view>
-            <text class="meta-category">{{ post.category }}</text>
-          </view>
-        </view>
-
+      <view class="detail-page">
         <!-- 封面 -->
         <view v-if="post.cover" class="cover-wrap">
           <image class="detail-cover" :src="post.cover" mode="aspectFill" />
-          <view class="cover-stamp">
-            <text class="cover-stamp-text">Rongon · Blog</text>
-          </view>
         </view>
 
-        <!-- 正文：Markdown → 小程序 rich-text nodes -->
-        <view class="article-paper">
-          <view class="paper-top-rule">
-            <view class="paper-top-dot"></view>
-            <view class="paper-top-line"></view>
-          </view>
-          <MarkdownView :markdown="post.body" :selectable="true" />
-          <view class="paper-end">
-            <view class="paper-end-line"></view>
-            <text class="paper-end-text">正文完</text>
-            <view class="paper-end-line"></view>
+        <view class="detail-content">
+          <text class="detail-meta">{{ post.category }} · {{ formatDate(post.date) }} · {{ post.readingMinutes }} 分钟</text>
+          <text class="detail-title serif">{{ post.title }}</text>
+          <text class="detail-summary">{{ post.summary }}</text>
+          <text v-if="tagLine" class="detail-tags">{{ tagLine }}</text>
+          <view class="detail-rule"></view>
+          <view class="article-body">
+            <MarkdownView :markdown="post.body" :selectable="true" />
           </view>
         </view>
+      </view>
 
-        <!-- 标签 -->
-        <view v-if="post.tags.length" class="tag-row">
-          <text class="tag-row-label">TAGS</text>
-          <view class="tag-row-list">
-            <text v-for="tag in post.tags" :key="tag" class="tag-item"># {{ tag }}</text>
-          </view>
+      <!-- 评论区 -->
+      <view id="comments" class="comments-section">
+        <view class="section-heading">
+          <text class="comments-heading serif">评论</text>
+          <text v-if="publishedCount > 0" class="comments-count">{{ publishedCount }}</text>
         </view>
 
-        <!-- 上一篇 / 下一篇 -->
-        <view v-if="prevPost || nextPost" class="post-nav">
-          <view
-            v-if="prevPost"
-            :class="['nav-card', 'nav-prev', nextPost ? 'nav-with-gap' : '']"
-            hover-class="nav-hover"
-            @tap="openPost(prevPost)"
-          >
-            <text class="nav-label">← 上一篇</text>
-            <text class="nav-title serif">{{ prevPost.title }}</text>
-            <text class="nav-meta">{{ prevPost.category }} · {{ prevPost.readingMinutes }} 分钟</text>
-          </view>
-          <view v-if="nextPost" class="nav-card nav-next" hover-class="nav-hover" @tap="openPost(nextPost)">
-            <text class="nav-label">下一篇 →</text>
-            <text class="nav-title serif">{{ nextPost.title }}</text>
-            <text class="nav-meta">{{ nextPost.category }} · {{ nextPost.readingMinutes }} 分钟</text>
-          </view>
-        </view>
-
-        <!-- 相关文章 -->
-        <view v-if="relatedPosts.length" class="block">
-          <view class="section-head related-head">
-            <view class="section-head-copy">
-              <text class="eyebrow">KEEP READING</text>
-              <text class="section-title">继续阅读</text>
-            </view>
-          </view>
-          <view class="related-list">
-            <ArticleCard v-for="(item, index) in relatedPosts" :key="item.slug" :post="item" :index="index + 1" />
-          </view>
-        </view>
-
-        <!-- 评论区 -->
-        <view id="comments" class="comments-block">
-          <view class="section-head comments-head">
-            <view class="section-head-copy">
-              <text class="eyebrow">DISCUSSION</text>
-              <view class="comments-title-row">
-                <text class="section-title">评论</text>
-                <text v-if="publishedCount > 0" class="comments-count">{{ publishedCount }}</text>
-              </view>
-              <text class="section-sub">认真说话，友善交流。评论提交后对其他读者可见。</text>
-            </view>
-          </view>
-
-          <!-- 评论输入：游客 / 缺昵称 / 可评论 -->
-          <view class="compose-card">
-            <!-- 未登录 -->
-            <view v-if="!isLoggedIn" class="compose-gate">
-              <view class="gate-mark">
-                <text class="gate-mark-text serif">评</text>
-              </view>
-              <text class="compose-title serif">登录后参与讨论</text>
-              <text class="compose-desc">登录只用于确认评论作者身份和显示你的昵称。小程序不会获取或展示你的微信头像。</text>
+        <view class="compose-card">
+          <!-- 未登录 -->
+          <view v-if="!isLoggedIn" class="compose-gate">
+            <text class="compose-title serif">评论需要先登录</text>
+            <text class="compose-desc">登录只用于确认评论作者身份和显示你的昵称。小程序不会获取或展示你的微信头像。</text>
+            <view class="gate-actions">
               <button
-                class="btn compose-main-btn"
+                class="btn btn-ink gate-btn"
                 hover-class="btn-hover"
                 :loading="loggingIn || authState.busy"
                 :disabled="loggingIn || authState.busy"
                 @tap="handleLogin"
               >{{ loggingIn || authState.busy ? '正在登录…' : '微信登录' }}</button>
-              <text class="gate-hint">登录时会调用 wx.login 获取一次性凭证；只有你点击按钮后才会调用。</text>
-              <text v-if="loginError" class="submit-error">{{ loginError }}</text>
-              <text class="gate-link" hover-class="link-hover" @tap="goMine">还没有昵称，或想去“我的”页面登录 →</text>
+              <text class="gate-link" hover-class="link-hover" @tap="goMine">去“我的”页面登录 →</text>
             </view>
-
-            <!-- 已登录但缺昵称 -->
-            <view v-else-if="!hasNickname" class="compose-gate">
-              <view class="gate-mark gate-mark-warm">
-                <text class="gate-mark-text serif">名</text>
-              </view>
-              <text class="compose-title serif">先设置一个昵称</text>
-              <text class="compose-desc">你已登录，但还没有填写昵称。昵称会显示在评论旁边，设置之后才能发表评论，以后也可以在“我的”修改。</text>
-              <button class="btn btn-warm compose-main-btn" hover-class="btn-hover" @tap="goMine">去“我的”设置昵称</button>
-              <text class="gate-hint">昵称由你自己填写（1–24 个字符），不会自动读取微信昵称，也不需要上传头像。</text>
-            </view>
-
-            <!-- 可评论 -->
-            <view v-else>
-              <view class="compose-head">
-                <text class="compose-title serif">留下你的想法</text>
-                <text class="compose-as">以“{{ myDisplayName }}”的身份评论</text>
-              </view>
-
-              <!-- 上次未同步的评论：让用户决定是否恢复，不冒充已发布 -->
-              <view v-if="recoveredPending && !submitting" class="recover-banner">
-                <view class="recover-copy">
-                  <text class="recover-title">发现一条上次未同步的评论</text>
-                  <text class="recover-preview">{{ recoveredPreview }}</text>
-                  <text class="recover-note">它可能没有发送成功，并不代表已发布。恢复后会沿用同一个幂等标识重新发送；如果上次其实已经成功，服务端会返回原评论，不会重复发布。</text>
-                </view>
-                <view class="recover-actions">
-                  <button class="btn btn-warm btn-tiny recover-btn" hover-class="btn-hover" @tap="restorePending">恢复到输入框</button>
-                  <button class="btn btn-ghost btn-tiny recover-btn" hover-class="btn-hover" @tap="discardRecovered">放弃</button>
-                </view>
-              </view>
-
-              <view :class="['compose-field', draftLength > 1000 ? 'compose-field-over' : '']">
-                <textarea
-                  class="compose-textarea"
-                  :value="draft"
-                  :maxlength="-1"
-                  placeholder="说说你的看法、补充或疑问……"
-                  placeholder-class="field-placeholder"
-                  :disabled="submitting"
-                  :show-confirm-bar="false"
-                  :adjust-position="true"
-                  :cursor-spacing="24"
-                  @input="onDraftInput"
-                />
-                <view class="compose-toolbar">
-                  <text class="compose-rule">1–1000 字 · 禁止词由服务端判定</text>
-                  <text :class="['compose-count', draftLength > 1000 ? 'compose-count-over' : '']">{{ draftLength }}/1000</text>
-                </view>
-              </view>
-
-              <view v-if="submitError" class="submit-error">
-                <text class="submit-error-text">{{ submitError }}</text>
-              </view>
-
-              <view class="compose-actions">
-                <button
-                  :class="['btn', 'compose-submit', composerDisabled ? 'btn-disabled' : '']"
-                  hover-class="btn-hover"
-                  :disabled="composerDisabled"
-                  :loading="submitting"
-                  @tap="submitComment"
-                >{{ submitLabel }}</button>
-                <text class="compose-note">请勿留下敏感个人信息；发表即表示同意公开展示这条评论。</text>
-              </view>
+            <text class="gate-hint">只有点击登录后才会调用 wx.login 获取一次性凭证；不会读取或展示微信头像。</text>
+            <view v-if="loginError" class="submit-error">
+              <text class="submit-error-text">{{ loginError }}</text>
             </view>
           </view>
 
-          <!-- 评论列表状态 -->
-          <view v-if="commentsLoading && !commentsLoaded" class="comments-state">
-            <StateNotice mode="loading" title="正在加载评论…" description="正在从站点获取大家的留言。" />
+          <!-- 已登录但缺昵称 -->
+          <view v-else-if="!hasNickname" class="compose-gate">
+            <text class="compose-title serif">先设置一个昵称</text>
+            <text class="compose-desc">你已登录，但还没有填写昵称。昵称会显示在评论旁边，设置之后才能发表评论。</text>
+            <view class="gate-actions">
+              <button class="btn btn-ink gate-btn" hover-class="btn-hover" @tap="goMine">去“我的”设置昵称</button>
+              <text class="gate-hint gate-hint-inline">1–24 个字符，由你自己填写。</text>
+            </view>
           </view>
-          <view v-else-if="commentsError && comments.length === 0" class="comments-state">
-            <StateNotice
-              mode="error"
-              title="评论加载失败"
-              :description="commentsError"
-              action-text="重新加载"
-              @retry="loadComments"
-            />
-          </view>
-          <view v-else-if="comments.length === 0" class="comments-state">
-            <StateNotice mode="empty" title="还没有评论" description="成为第一个认真留言的人。" />
-          </view>
-          <view v-else class="comment-list">
-            <view
-              v-for="(comment, index) in comments"
-              :key="String(comment.id)"
-              :class="['comment-item', comment.optimistic ? 'comment-optimistic' : '']"
-            >
-              <view :class="['comment-mark', `comment-tone-${index % 3}`]">
-                <text class="comment-mark-text serif">{{ commentInitial(comment) }}</text>
+
+          <!-- 可评论 -->
+          <view v-else>
+            <view class="compose-head">
+              <text class="compose-title serif">留下你的想法</text>
+              <text class="compose-as">以“{{ myDisplayName }}”的身份</text>
+            </view>
+
+            <!-- 上次未同步的评论：让用户决定是否恢复，不冒充已发布 -->
+            <view v-if="recoveredPending && !submitting" class="recover-banner">
+              <view class="recover-copy">
+                <text class="recover-title">发现一条上次未同步的评论</text>
+                <text class="recover-preview">{{ recoveredPreview }}</text>
+                <text class="recover-note">它可能没有发送成功，并不代表已发布。恢复后会沿用同一个幂等标识重新发送；如果上次其实已经成功，服务端会返回原评论，不会重复发布。</text>
               </view>
-              <view class="comment-main">
-                <view class="comment-head">
-                  <view class="comment-author-wrap">
-                    <text class="comment-author">{{ commentDisplayName(comment) }}</text>
-                    <text v-if="isOwnComment(comment, currentUserId) && !comment.optimistic" class="comment-me">我</text>
-                    <text v-if="comment.optimistic" class="comment-pending">发送中…</text>
-                  </view>
-                  <text v-if="!comment.optimistic && formatCommentTime(comment.createdAt)" class="comment-time">{{ formatCommentTime(comment.createdAt) }}</text>
-                </view>
-                <text class="comment-body">{{ commentBody(comment) }}</text>
-                <view v-if="isOwnComment(comment, currentUserId) && !comment.optimistic" class="comment-actions">
-                  <text
-                    :class="['comment-delete', deletingId === String(comment.id) ? 'comment-delete-busy' : '']"
-                    hover-class="link-hover"
-                    @tap.stop="deleteOwn(comment)"
-                  >{{ deletingId === String(comment.id) ? '删除中…' : '删除' }}</text>
-                </view>
+              <view class="recover-actions">
+                <button class="btn btn-ink btn-tiny recover-btn" hover-class="btn-hover" @tap="restorePending">恢复到输入框</button>
+                <button class="btn btn-ghost btn-tiny recover-btn" hover-class="btn-hover" @tap="discardRecovered">放弃</button>
               </view>
             </view>
-            <text v-if="submitting && hasOptimistic" class="comments-tip">评论正在发送；如果失败，这条临时显示会自动撤回，草稿仍会保留，可重新发送。</text>
+
+            <view :class="['compose-field', draftLength > 1000 ? 'compose-field-over' : '']">
+              <textarea
+                class="compose-textarea"
+                :value="draft"
+                :maxlength="-1"
+                placeholder="说点什么…（最多 1000 字）"
+                placeholder-class="field-placeholder"
+                :disabled="submitting"
+                :show-confirm-bar="false"
+                :adjust-position="true"
+                :cursor-spacing="24"
+                @input="onDraftInput"
+              />
+              <view class="compose-toolbar">
+                <text class="compose-rule">1–1000 字 · 禁止词由服务端判定</text>
+                <text :class="['compose-count', draftLength > 1000 ? 'compose-count-over' : '']">{{ draftLength }}/1000</text>
+              </view>
+            </view>
+
+            <view v-if="submitError" class="submit-error">
+              <text class="submit-error-text">{{ submitError }}</text>
+            </view>
+
+            <view class="compose-actions">
+              <button
+                :class="['btn', 'btn-ink', 'compose-submit', composerDisabled ? 'btn-disabled' : '']"
+                hover-class="btn-hover"
+                :disabled="composerDisabled"
+                :loading="submitting"
+                @tap="submitComment"
+              >{{ submitLabel }}</button>
+              <text class="compose-note">请勿留下敏感个人信息；发表即表示同意公开展示这条评论。</text>
+            </view>
           </view>
         </view>
 
-        <!-- 底部 -->
-        <view class="article-foot">
-          <text class="foot-mark serif">Rongon · Blog</text>
-          <text class="back-top" hover-class="link-hover" @tap="scrollToTop">↑ 回到顶部</text>
+        <!-- 评论列表状态 -->
+        <view v-if="commentsLoading && !commentsLoaded" class="comments-state">
+          <view class="comments-spinner"></view>
+          <text class="comments-state-text">加载中…</text>
+        </view>
+        <view v-else-if="commentsError && comments.length === 0" class="comments-state">
+          <text class="comments-state-title">评论加载失败</text>
+          <text class="comments-state-desc">{{ commentsError }}</text>
+          <button class="btn btn-ghost btn-small comments-retry" hover-class="btn-hover" @tap="loadComments">重新加载</button>
+        </view>
+        <view v-else-if="comments.length === 0" class="comments-state">
+          <text class="comments-empty">还没有评论。第一条留给谁？</text>
+        </view>
+        <view v-else class="comment-list">
+          <view
+            v-for="comment in comments"
+            :key="String(comment.id)"
+            :class="['comment-item', comment.optimistic ? 'comment-optimistic' : '']"
+          >
+            <view class="comment-head">
+              <view class="comment-author-wrap">
+                <text class="comment-author">{{ commentDisplayName(comment) }}</text>
+                <text v-if="isOwnComment(comment, currentUserId) && !comment.optimistic" class="comment-me">我</text>
+                <text v-if="comment.optimistic" class="comment-pending">发送中…</text>
+              </view>
+              <view class="comment-side">
+                <text v-if="!comment.optimistic && formatCommentTime(comment.createdAt)" class="comment-time">{{ formatCommentTime(comment.createdAt) }}</text>
+                <text
+                  v-if="isOwnComment(comment, currentUserId) && !comment.optimistic"
+                  :class="['comment-delete', deletingId === String(comment.id) ? 'comment-delete-busy' : '']"
+                  hover-class="link-hover"
+                  @tap.stop="deleteOwn(comment)"
+                >{{ deletingId === String(comment.id) ? '删除中…' : '删除' }}</text>
+              </view>
+            </view>
+            <text class="comment-body">{{ commentBody(comment) }}</text>
+          </view>
+          <text v-if="submitting && hasOptimistic" class="comments-tip">评论正在发送；如果失败，这条临时评论会自动撤回，草稿仍会保留，可重新发送。</text>
         </view>
       </view>
     </template>
@@ -729,136 +594,29 @@ onShareAppMessage(() => {
 </template>
 
 <style scoped>
+.detail-loading {
+  padding-top: 100rpx;
+}
+
 .missing-wrap {
-  padding-top: 120rpx;
+  padding-top: 90rpx;
 }
 
 .missing-btn {
-  width: 100%;
-  max-width: 480rpx;
-  margin: 12rpx auto 0;
+  margin-top: 28rpx;
 }
 
-/* 面包屑与标题 */
-.crumbs {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding-top: 26rpx;
-  font-size: 24rpx;
-  line-height: 1.6;
+.detail-page {
+  padding-bottom: 8rpx;
 }
 
-.crumb-link {
-  color: var(--accent);
-  font-weight: 600;
-  padding: 6rpx 0;
-}
-
-.crumb-sep {
-  margin: 0 14rpx;
-  color: var(--line);
-}
-
-.crumb-text {
-  color: var(--muted);
-}
-
-.article-head {
-  padding-top: 26rpx;
-}
-
-.head-kicker {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.head-date {
-  font-size: 23rpx;
-  line-height: 1.5;
-  letter-spacing: 1rpx;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.detail-title {
-  display: block;
-  margin-top: 20rpx;
-  font-size: 52rpx;
-  font-weight: 700;
-  line-height: 1.42;
-  letter-spacing: 0.5rpx;
-  color: var(--ink);
-  word-break: break-word;
-}
-
-.detail-summary {
-  display: block;
-  margin-top: 22rpx;
-  padding-left: 22rpx;
-  border-left: 6rpx solid var(--warm);
-  font-size: 28rpx;
-  line-height: 1.85;
-  color: var(--ink-2);
-}
-
-.detail-meta {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 26rpx;
-}
-
-.meta-item {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
-
-.meta-key {
-  font-size: 22rpx;
-  line-height: 1.6;
-  color: var(--muted);
-  margin-right: 10rpx;
-}
-
-.meta-value {
-  font-size: 24rpx;
-  font-weight: 600;
-  line-height: 1.6;
-  color: var(--ink-2);
-}
-
-.meta-dot {
-  width: 6rpx;
-  height: 6rpx;
-  border-radius: 50%;
-  margin: 0 18rpx;
-  background-color: var(--line);
-}
-
-.meta-category {
-  padding: 4rpx 18rpx;
-  border-radius: 999rpx;
-  font-size: 22rpx;
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--accent);
-  background-color: var(--accent-soft);
-}
-
-/* 封面 */
+/* 3:2 头图，不在图片上叠标签 */
 .cover-wrap {
-  position: relative;
-  margin-top: 32rpx;
-  height: 390rpx;
-  border-radius: 30rpx;
+  width: 100%;
+  height: 500rpx;
   overflow: hidden;
   background-color: var(--surface-2);
-  box-shadow: var(--shadow);
+  border-bottom: 2rpx solid var(--line-soft);
 }
 
 .detail-cover {
@@ -867,221 +625,95 @@ onShareAppMessage(() => {
   height: 100%;
 }
 
-.cover-stamp {
-  position: absolute;
-  left: 22rpx;
-  bottom: 20rpx;
-  padding: 8rpx 20rpx;
-  border-radius: 999rpx;
-  background-color: rgba(20, 18, 15, 0.56);
+.detail-content {
+  padding: 38rpx 28rpx 0;
 }
 
-.cover-stamp-text {
-  font-size: 21rpx;
-  line-height: 1.5;
-  letter-spacing: 2rpx;
-  color: #fbf5ea;
-}
-
-/* 正文纸面 */
-.article-paper {
-  margin-top: 30rpx;
-  padding: 32rpx 28rpx 30rpx;
-  border-radius: 30rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
-}
-
-.paper-top-rule {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin-bottom: 6rpx;
-}
-
-.paper-top-dot {
-  width: 12rpx;
-  height: 12rpx;
-  border-radius: 50%;
-  background-color: var(--warm);
-  flex-shrink: 0;
-}
-
-.paper-top-line {
-  flex: 1;
-  height: 2rpx;
-  margin-left: 14rpx;
-  background-color: var(--line-soft);
-}
-
-.paper-end {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin-top: 42rpx;
-}
-
-.paper-end-line {
-  flex: 1;
-  height: 2rpx;
-  background-color: var(--line-soft);
-}
-
-.paper-end-text {
-  margin: 0 20rpx;
-  font-size: 22rpx;
-  line-height: 1.6;
-  letter-spacing: 3rpx;
-  color: var(--muted);
-}
-
-/* 标签 */
-.tag-row {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  margin-top: 28rpx;
-}
-
-.tag-row-label {
-  flex-shrink: 0;
-  margin-top: 10rpx;
-  margin-right: 20rpx;
-  font-size: 21rpx;
-  font-weight: 700;
-  line-height: 1.6;
-  letter-spacing: 2rpx;
-  color: var(--muted);
-}
-
-.tag-row-list {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-}
-
-.tag-item {
-  margin-right: 12rpx;
-  margin-bottom: 12rpx;
-  padding: 8rpx 20rpx;
-  border-radius: 14rpx;
-  background-color: var(--bg-elev);
-  border: 2rpx solid var(--line-soft);
+.detail-meta {
+  display: block;
   font-size: 24rpx;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-
-/* 上下篇 */
-.post-nav {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  justify-content: space-between;
-  margin-top: 30rpx;
-}
-
-.nav-card {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 26rpx 24rpx;
-  border-radius: 26rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
-}
-
-.nav-with-gap {
-  margin-right: 18rpx;
-}
-
-.nav-next {
-  align-items: flex-end;
-  text-align: right;
-}
-
-.nav-hover {
-  opacity: 0.84;
-}
-
-.nav-label {
-  font-size: 22rpx;
   font-weight: 600;
   line-height: 1.6;
   letter-spacing: 1rpx;
   color: var(--accent);
 }
 
-.nav-title {
-  margin-top: 10rpx;
-  font-size: 30rpx;
+.detail-title {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 68rpx;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.34;
+  letter-spacing: 0.2rpx;
   color: var(--ink);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 
-.nav-meta {
-  margin-top: 12rpx;
-  font-size: 22rpx;
-  line-height: 1.5;
+.detail-summary {
+  display: block;
+  margin-top: 22rpx;
+  font-size: 28rpx;
+  line-height: 1.82;
   color: var(--muted);
 }
 
-/* 相关文章：卡片由 ArticleCard 统一提供，外层只负责布局 */
-.block {
-  margin-top: 8rpx;
+.detail-tags {
+  display: block;
+  margin-top: 18rpx;
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: var(--warm);
 }
 
-.related-head {
-  margin-top: 44rpx;
+.detail-rule {
+  height: 4rpx;
+  margin: 36rpx 0 40rpx;
+  background-color: var(--ink);
+  opacity: 0.88;
 }
 
-.section-head-copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+.article-body {
+  width: 100%;
 }
 
 /* 评论区 */
-.comments-block {
-  margin-top: 8rpx;
+.comments-section {
+  padding: 76rpx 28rpx calc(72rpx + env(safe-area-inset-bottom));
 }
 
-.comments-title-row {
+.section-heading {
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin-top: 2rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 2rpx solid var(--line-soft);
+}
+
+.comments-heading {
+  font-size: 48rpx;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
 }
 
 .comments-count {
-  margin-left: 14rpx;
-  min-width: 46rpx;
-  height: 38rpx;
-  line-height: 38rpx;
-  padding: 0 12rpx;
+  margin-left: 16rpx;
+  padding: 0 14rpx;
+  min-width: 44rpx;
+  height: 40rpx;
+  line-height: 40rpx;
+  text-align: center;
   border-radius: 999rpx;
-  background-color: var(--warm-soft);
-  color: var(--warm);
+  background-color: var(--accent-soft);
+  color: var(--accent);
   font-size: 22rpx;
   font-weight: 700;
-  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .compose-card {
-  margin-top: 4rpx;
-  padding: 30rpx 28rpx;
-  border-radius: 30rpx;
+  margin-top: 24rpx;
+  padding: 26rpx 24rpx;
+  border-radius: 28rpx;
   background-color: var(--surface);
   border: 2rpx solid var(--line-soft);
   box-shadow: var(--shadow-soft);
@@ -1090,39 +722,11 @@ onShareAppMessage(() => {
 .compose-gate {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.gate-mark {
-  width: 84rpx;
-  height: 84rpx;
-  border-radius: 26rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--accent-soft);
-  margin-bottom: 18rpx;
-}
-
-.gate-mark-warm {
-  background-color: var(--warm-soft);
-}
-
-.gate-mark-text {
-  font-size: 38rpx;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--accent);
-}
-
-.gate-mark-warm .gate-mark-text {
-  color: var(--warm);
 }
 
 .compose-title {
   display: block;
-  font-size: 36rpx;
+  font-size: 30rpx;
   font-weight: 700;
   line-height: 1.5;
   color: var(--ink);
@@ -1130,57 +734,71 @@ onShareAppMessage(() => {
 
 .compose-desc {
   display: block;
-  margin-top: 12rpx;
-  font-size: 26rpx;
-  line-height: 1.8;
-  color: var(--ink-2);
-}
-
-.compose-main-btn {
-  width: 100%;
-  margin-top: 24rpx;
-}
-
-.gate-hint {
-  display: block;
-  margin-top: 16rpx;
-  font-size: 22rpx;
+  margin-top: 8rpx;
+  font-size: 24rpx;
   line-height: 1.75;
   color: var(--muted);
 }
 
+.gate-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 20rpx;
+}
+
+.gate-btn {
+  height: 76rpx;
+  margin: 0 20rpx 0 0;
+  padding: 0 32rpx;
+  border-radius: 22rpx;
+  font-size: 26rpx;
+}
+
 .gate-link {
-  margin-top: 18rpx;
-  padding: 6rpx 0;
+  padding: 8rpx 0;
   font-size: 24rpx;
-  font-weight: 600;
   line-height: 1.6;
   color: var(--accent);
+}
+
+.gate-hint {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 21rpx;
+  line-height: 1.68;
+  color: var(--muted);
+}
+
+.gate-hint-inline {
+  flex: 1;
+  min-width: 220rpx;
+  margin-top: 0;
 }
 
 .compose-head {
   display: flex;
   flex-direction: row;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  margin-bottom: 20rpx;
+  margin-bottom: 14rpx;
 }
 
 .compose-as {
-  margin-top: 4rpx;
-  font-size: 23rpx;
+  margin-left: 12rpx;
+  font-size: 22rpx;
   line-height: 1.6;
   color: var(--muted);
 }
 
-/* 未同步恢复 */
 .recover-banner {
-  margin-bottom: 22rpx;
-  padding: 24rpx 22rpx 20rpx;
-  border-radius: 22rpx;
+  margin-bottom: 18rpx;
+  padding: 18rpx 20rpx;
+  border-radius: 20rpx;
   background-color: var(--warm-soft);
-  border: 2rpx solid var(--warm-soft);
+  border: 2rpx solid var(--line-soft);
 }
 
 .recover-copy {
@@ -1189,48 +807,43 @@ onShareAppMessage(() => {
 }
 
 .recover-title {
-  font-size: 27rpx;
+  font-size: 24rpx;
   font-weight: 700;
   line-height: 1.6;
   color: var(--ink);
 }
 
 .recover-preview {
-  margin-top: 8rpx;
-  padding: 12rpx 16rpx;
-  border-radius: 14rpx;
-  background-color: var(--surface);
-  font-size: 25rpx;
+  margin-top: 6rpx;
+  font-size: 24rpx;
   line-height: 1.7;
   color: var(--ink-2);
   word-break: break-word;
 }
 
 .recover-note {
-  margin-top: 10rpx;
-  font-size: 22rpx;
-  line-height: 1.75;
-  color: var(--ink-2);
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  line-height: 1.7;
+  color: var(--muted);
 }
 
 .recover-actions {
   display: flex;
   flex-direction: row;
-  align-items: center;
   flex-wrap: wrap;
-  margin-top: 16rpx;
+  margin-top: 14rpx;
 }
 
 .recover-btn {
-  margin-right: 14rpx;
+  margin: 0 12rpx 0 0;
 }
 
-/* 输入框 */
 .compose-field {
-  border-radius: 22rpx;
+  padding: 18rpx 20rpx 12rpx;
+  border-radius: 24rpx;
   background-color: var(--bg-elev);
   border: 2rpx solid var(--line);
-  overflow: hidden;
 }
 
 .compose-field-over {
@@ -1238,14 +851,16 @@ onShareAppMessage(() => {
 }
 
 .compose-textarea {
-  display: block;
   width: 100%;
-  height: 230rpx;
-  padding: 22rpx 22rpx 8rpx;
-  font-size: 29rpx;
-  line-height: 1.75;
+  height: 156rpx;
+  font-size: 28rpx;
+  line-height: 1.7;
   color: var(--ink);
-  background-color: transparent;
+}
+
+.field-placeholder {
+  color: var(--muted);
+  opacity: 0.72;
 }
 
 .compose-toolbar {
@@ -1253,17 +868,21 @@ onShareAppMessage(() => {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding: 8rpx 22rpx 16rpx;
+  margin-top: 2rpx;
 }
 
 .compose-rule {
+  flex: 1;
+  min-width: 0;
   font-size: 21rpx;
   line-height: 1.6;
   color: var(--muted);
 }
 
 .compose-count {
-  font-size: 23rpx;
+  flex-shrink: 0;
+  margin-left: 14rpx;
+  font-size: 21rpx;
   line-height: 1.6;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -1275,113 +894,127 @@ onShareAppMessage(() => {
 }
 
 .submit-error {
-  display: block;
   margin-top: 16rpx;
-  padding: 18rpx 20rpx;
+  padding: 16rpx 20rpx;
   border-radius: 18rpx;
   background-color: var(--danger-soft);
-  color: var(--danger);
-  font-size: 25rpx;
-  line-height: 1.7;
-  text-align: left;
 }
 
 .submit-error-text {
-  color: var(--danger);
-  font-size: 25rpx;
+  display: block;
+  font-size: 24rpx;
   line-height: 1.7;
+  color: var(--danger);
+  word-break: break-word;
 }
 
 .compose-actions {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  margin-top: 20rpx;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 18rpx;
 }
 
 .compose-submit {
-  width: 100%;
+  height: 76rpx;
+  margin: 0;
+  padding: 0 38rpx;
+  border-radius: 22rpx;
+  font-size: 27rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
 }
 
 .compose-note {
-  margin-top: 14rpx;
-  font-size: 22rpx;
-  line-height: 1.7;
+  flex: 1;
+  min-width: 280rpx;
+  margin-left: 18rpx;
+  font-size: 21rpx;
+  line-height: 1.65;
   color: var(--muted);
+}
+
+/* 评论加载 / 空 / 失败 */
+.comments-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 56rpx 20rpx 20rpx;
   text-align: center;
 }
 
-/* 列表状态 */
-.comments-state {
-  margin-top: 12rpx;
+.comments-spinner {
+  width: 40rpx;
+  height: 40rpx;
+  margin-bottom: 16rpx;
+  border-radius: 50%;
+  border: 4rpx solid var(--line-soft);
+  border-top-color: var(--accent);
+  animation: comments-spin 0.9s linear infinite;
 }
 
+@keyframes comments-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.comments-state-text {
+  font-size: 25rpx;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.comments-state-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.comments-state-desc {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.comments-retry {
+  margin-top: 18rpx;
+}
+
+.comments-empty {
+  padding: 22rpx 0 10rpx;
+  font-size: 26rpx;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* 评论列表 */
 .comment-list {
   margin-top: 24rpx;
-}
-
-.comment-item {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  padding: 28rpx 24rpx;
-  margin-bottom: 18rpx;
-  border-radius: 26rpx;
+  padding: 0 26rpx;
+  border-radius: 28rpx;
   background-color: var(--surface);
   border: 2rpx solid var(--line-soft);
   box-shadow: var(--shadow-soft);
 }
 
+.comment-item {
+  padding: 26rpx 0 28rpx;
+  border-bottom: 2rpx solid var(--line-soft);
+}
+
+.comment-item:last-child {
+  border-bottom: none;
+}
+
 .comment-optimistic {
-  border-style: dashed;
-  background-color: var(--bg-elev);
-  box-shadow: none;
-}
-
-.comment-mark {
-  width: 68rpx;
-  height: 68rpx;
-  border-radius: 22rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.comment-tone-0 {
-  background-color: var(--accent-soft);
-}
-
-.comment-tone-0 .comment-mark-text {
-  color: var(--accent);
-}
-
-.comment-tone-1 {
-  background-color: var(--warm-soft);
-}
-
-.comment-tone-1 .comment-mark-text {
-  color: var(--warm);
-}
-
-.comment-tone-2 {
-  background-color: var(--surface-2);
-}
-
-.comment-tone-2 .comment-mark-text {
-  color: var(--ink-2);
-}
-
-.comment-mark-text {
-  font-size: 30rpx;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.comment-main {
-  flex: 1;
-  min-width: 0;
-  margin-left: 20rpx;
+  opacity: 0.72;
 }
 
 .comment-head {
@@ -1389,117 +1022,96 @@ onShareAppMessage(() => {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
 }
 
 .comment-author-wrap {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
   flex-wrap: wrap;
-  min-width: 0;
 }
 
 .comment-author {
-  max-width: 100%;
-  font-size: 27rpx;
+  font-size: 24rpx;
   font-weight: 700;
   line-height: 1.5;
-  color: var(--ink);
+  color: var(--accent);
   word-break: break-all;
 }
 
 .comment-me {
   margin-left: 10rpx;
-  padding: 0 12rpx;
-  border-radius: 8rpx;
-  font-size: 20rpx;
-  font-weight: 600;
-  line-height: 1.65;
-  color: var(--accent);
+  padding: 0 10rpx;
+  height: 32rpx;
+  line-height: 32rpx;
+  border-radius: 999rpx;
   background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: 19rpx;
+  font-weight: 700;
 }
 
 .comment-pending {
-  margin-left: 12rpx;
+  margin-left: 10rpx;
   font-size: 21rpx;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--warm);
 }
 
-.comment-time {
-  margin-left: 12rpx;
-  font-size: 22rpx;
-  line-height: 1.6;
-  color: var(--muted);
+.comment-side {
   flex-shrink: 0;
-}
-
-.comment-body {
-  display: block;
-  margin-top: 12rpx;
-  font-size: 28rpx;
-  line-height: 1.82;
-  color: var(--ink-2);
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow-wrap: break-word;
-}
-
-.comment-actions {
   display: flex;
   flex-direction: row;
-  justify-content: flex-end;
-  margin-top: 14rpx;
+  align-items: center;
+  margin-left: 14rpx;
+}
+
+.comment-time {
+  font-size: 21rpx;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .comment-delete {
-  padding: 6rpx 0 6rpx 24rpx;
-  font-size: 23rpx;
+  margin-left: 18rpx;
+  padding: 4rpx 0;
+  font-size: 22rpx;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--danger);
 }
 
 .comment-delete-busy {
   opacity: 0.5;
 }
 
+.comment-body {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 28rpx;
+  line-height: 1.8;
+  color: var(--ink);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
 .comments-tip {
   display: block;
-  margin-top: 4rpx;
-  padding: 0 8rpx;
-  font-size: 22rpx;
+  padding: 16rpx 0 24rpx;
+  font-size: 21rpx;
   line-height: 1.7;
   color: var(--muted);
-  text-align: center;
-}
-
-/* 页脚 */
-.article-foot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 52rpx 0 20rpx;
-}
-
-.foot-mark {
-  font-size: 25rpx;
-  font-style: italic;
-  line-height: 1.6;
-  letter-spacing: 1rpx;
-  color: var(--muted);
-}
-
-.back-top {
-  margin-top: 18rpx;
-  padding: 10rpx 24rpx;
-  font-size: 24rpx;
-  font-weight: 600;
-  line-height: 1.6;
-  color: var(--accent);
 }
 
 .link-hover {
   opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comments-spinner {
+    animation: none;
+  }
 }
 </style>

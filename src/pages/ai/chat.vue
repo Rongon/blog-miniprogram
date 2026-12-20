@@ -37,17 +37,6 @@ interface FailedAttempt {
   kind: 'error' | 'stopped';
 }
 
-interface SuggestionItem {
-  prompt: string;
-}
-
-const suggestions: SuggestionItem[] = [
-  { prompt: '这个博客主要写了什么？' },
-  { prompt: '介绍一下 Blog 项目的技术栈和取舍' },
-  { prompt: '站点是怎么验证性能优化的？' },
-  { prompt: '怎样联系站长？' },
-];
-
 /* ---------------- 页面与滚动状态 ---------------- */
 const restoredChat = loadAiChatState();
 const messages = ref<ChatMessage[]>(restoredChat?.messages ?? []);
@@ -65,7 +54,6 @@ let activeAssistantId = '';
 let activeQuestion = '';
 let anchorFlip = false;
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
-let suggestionSeq = 0;
 
 function makeId(prefix: string): string {
   idSeq += 1;
@@ -130,29 +118,6 @@ function submitDraft(): void {
   if (generating.value) return;
   const text = draft.value;
   if (sendQuestion(text)) draft.value = '';
-}
-
-function askSuggestion(prompt: string): void {
-  if (generating.value) return;
-  const current = draft.value.trim();
-  if (current && current !== prompt) {
-    const thisSeq = ++suggestionSeq;
-    uni.showModal({
-      title: '使用这个示例问题？',
-      content: '输入框里已经有内容，点击示例问题会用它的内容替换当前草稿。',
-      confirmText: '使用示例',
-      cancelText: '保留草稿',
-      success: (result) => {
-        if (result.confirm && thisSeq === suggestionSeq && !generating.value) {
-          draft.value = '';
-          sendQuestion(prompt);
-        }
-      },
-    });
-    return;
-  }
-  draft.value = '';
-  sendQuestion(prompt);
 }
 
 function notify(title: string, duration = 2000): void {
@@ -420,11 +385,11 @@ onUnload(() => {
 
 <template>
   <view :class="['chat-page', themeClass]">
-    <!-- 顶部：对话标题 + 清空 -->
+    <!-- 顶部工具行：原生导航栏已提供标题与返回，这里保留匿名提示与清空 -->
     <view class="chat-top">
-      <view class="shell chat-top-inner">
+      <view class="chat-top-inner">
         <view class="chat-top-copy">
-          <text class="eyebrow">RONGON AI · 匿名问答</text>
+          <text class="eyebrow">ASK RONGON AI · 匿名问答</text>
           <text class="chat-title serif">把问题交给 AI，把判断留给自己。</text>
         </view>
         <view
@@ -448,41 +413,17 @@ onUnload(() => {
       :show-scrollbar="false"
       @scroll="onChatScroll"
     >
-      <view class="shell chat-stream">
-        <!-- 空会话：欢迎与示例问题 -->
+      <view class="chat-stream">
+        <!-- 空会话：欢迎语，不预设示例问题 -->
         <view v-if="messages.length === 0" class="welcome">
-          <view class="welcome-card">
-            <view class="welcome-top">
-              <view class="welcome-seal">
-                <text class="welcome-seal-text serif">问</text>
-              </view>
-              <view class="welcome-top-copy">
-                <text class="eyebrow">ASK RONGON AI</text>
-                <text class="welcome-title serif">关于这个站，问我。</text>
-              </view>
-            </view>
-            <text class="welcome-lead">可以聊文章里的技术取舍、项目实践，也可以让我帮你找找这个站的内容。回答由 AI 生成，涉及事实请回原文核对。</text>
-
-            <view class="welcome-divider"></view>
-            <text class="welcome-suggest-label">或者，从这些问题开始</text>
-            <view class="suggest-list">
-              <view
-                v-for="(item, index) in suggestions"
-                :key="item.prompt"
-                class="suggest-item"
-                hover-class="suggest-hover"
-                @tap="askSuggestion(item.prompt)"
-              >
-                <text class="suggest-index serif">{{ index + 1 < 10 ? '0' + (index + 1) : index + 1 }}</text>
-                <text class="suggest-text">{{ item.prompt }}</text>
-                <text class="suggest-arrow">→</text>
-              </view>
-            </view>
+          <view class="welcome-mark">
+            <text class="welcome-mark-text serif">AI</text>
           </view>
-          <view class="welcome-foot">
-            <view class="welcome-dot"></view>
-            <text class="welcome-foot-text">匿名可用 · 不需要登录 · 对话仅保存在本机，可随时清空</text>
-          </view>
+          <text class="eyebrow welcome-eyebrow">RONGON AI · 匿名问答</text>
+          <text class="welcome-title serif">有技术问题，问问 AI 助手。</text>
+          <text class="welcome-lead">可以聊文章里的技术取舍、项目实践，也可以让它帮你找找这个站的内容。回答由 AI 生成，涉及事实请回原文核对。</text>
+          <view class="welcome-rule"></view>
+          <text class="welcome-foot">匿名可用 · 不需要登录 · 对话仅保存在本机，可随时清空</text>
         </view>
 
         <!-- 消息列表 -->
@@ -492,43 +433,40 @@ onUnload(() => {
             :key="message.id"
             :class="['msg-row', message.role === 'user' ? 'msg-row-user' : 'msg-row-ai']"
           >
-            <!-- AI 标识：站点字母，不是用户头像 -->
-            <view v-if="message.role === 'assistant'" class="ai-badge">
-              <text class="ai-badge-text serif">R.</text>
+            <text class="msg-role">{{ message.role === 'user' ? '你' : 'AI' }}</text>
+
+            <!-- 用户气泡 -->
+            <view v-if="message.role === 'user'" class="bubble bubble-user">
+              <text class="bubble-text-user" :user-select="true">{{ message.content }}</text>
             </view>
 
-            <view :class="['msg-col', message.role === 'user' ? 'msg-col-user' : 'msg-col-ai']">
-              <!-- 用户气泡 -->
-              <view v-if="message.role === 'user'" class="bubble bubble-user">
-                <text class="bubble-text-user" :user-select="true">{{ message.content }}</text>
-              </view>
-
-              <!-- AI 气泡：正文按 Markdown 渲染；流式过程中随内容增长 -->
-              <view v-else class="bubble bubble-ai">
-                <view v-if="message.status === 'streaming' && !message.content" class="typing">
+            <!-- AI 气泡：正文按 Markdown 渲染；流式过程中随内容增长 -->
+            <view v-else class="bubble bubble-ai">
+              <view v-if="message.status === 'streaming' && !message.content" class="typing">
+                <view class="typing-dots">
                   <view class="typing-dot typing-dot-1"></view>
                   <view class="typing-dot typing-dot-2"></view>
                   <view class="typing-dot typing-dot-3"></view>
-                  <text class="typing-text">正在思考…</text>
                 </view>
-                <view v-if="message.content" class="ai-markdown">
-                  <MarkdownView :markdown="message.content" :selectable="true" :compact="true" />
-                </view>
+                <text class="typing-text">正在思考…</text>
               </view>
+              <view v-if="message.content" class="ai-markdown">
+                <MarkdownView :markdown="message.content" :selectable="true" :compact="true" />
+              </view>
+            </view>
 
-              <!-- 消息状态说明 -->
-              <view v-if="message.role === 'assistant'" class="msg-meta">
-                <template v-if="message.status === 'streaming'">
-                  <view class="stream-caret"></view>
-                  <text class="msg-meta-text">正在生成</text>
-                </template>
-                <text v-else-if="message.status === 'stopped'" class="msg-meta-text msg-meta-warn">已停止生成 · 上方为已收到的内容</text>
-                <text v-else-if="message.status === 'error'" class="msg-meta-text msg-meta-error">回答中断 · 上方为已收到的部分内容</text>
-                <text v-else class="msg-meta-text">AI 生成 · 涉及事实请核对原文</text>
-              </view>
-              <view v-else-if="message.status === 'failed'" class="msg-meta msg-meta-user">
-                <text class="msg-meta-text msg-meta-warn">回答未完成</text>
-              </view>
+            <!-- 消息状态说明 -->
+            <view v-if="message.role === 'assistant'" class="msg-meta">
+              <template v-if="message.status === 'streaming'">
+                <view class="stream-caret"></view>
+                <text class="msg-meta-text">正在生成</text>
+              </template>
+              <text v-else-if="message.status === 'stopped'" class="msg-meta-text msg-meta-warn">已停止生成 · 上方为已收到的内容</text>
+              <text v-else-if="message.status === 'error'" class="msg-meta-text msg-meta-error">回答中断 · 上方为已收到的部分内容</text>
+              <text v-else class="msg-meta-text">AI 生成 · 涉及事实请核对原文</text>
+            </view>
+            <view v-else-if="message.status === 'failed'" class="msg-meta msg-meta-user">
+              <text class="msg-meta-text msg-meta-warn">回答未完成</text>
             </view>
           </view>
 
@@ -560,14 +498,14 @@ onUnload(() => {
 
     <!-- 底部输入区 -->
     <view class="composer">
-      <view class="shell composer-inner">
+      <view class="composer-inner">
         <view class="composer-row">
           <view :class="['input-wrap', overLimit ? 'input-wrap-over' : '']">
             <textarea
               class="chat-input"
               :value="draft"
               :maxlength="-1"
-              placeholder="问点什么……（最多 2000 字）"
+              placeholder="说点什么……"
               placeholder-class="field-placeholder"
               :show-confirm-bar="false"
               :adjust-position="true"
@@ -611,17 +549,13 @@ onUnload(() => {
   overflow: hidden;
   background-color: var(--bg);
   color: var(--ink);
-  background-image: radial-gradient(circle at 8% 0%, var(--glow-warm) 0, transparent 42%),
-    radial-gradient(circle at 96% 4%, var(--glow-accent) 0, transparent 38%);
-  background-repeat: no-repeat;
   transition: background-color 0.24s ease, color 0.24s ease;
 }
 
-/* 顶部 */
+/* 顶部工具行 */
 .chat-top {
   flex-shrink: 0;
-  padding-top: 20rpx;
-  padding-bottom: 14rpx;
+  padding: 24rpx 28rpx 12rpx;
 }
 
 .chat-top-inner {
@@ -639,20 +573,17 @@ onUnload(() => {
 }
 
 .chat-title {
-  display: block;
   margin-top: 6rpx;
-  font-size: 33rpx;
+  font-size: 29rpx;
   font-weight: 700;
-  line-height: 1.45;
-  letter-spacing: 0.3rpx;
+  line-height: 1.5;
   color: var(--ink);
 }
 
 .clear-pill {
   flex-shrink: 0;
   margin-left: 18rpx;
-  margin-bottom: 4rpx;
-  padding: 10rpx 22rpx;
+  padding: 8rpx 22rpx;
   border-radius: 999rpx;
   background-color: var(--surface);
   border: 2rpx solid var(--line-soft);
@@ -680,70 +611,48 @@ onUnload(() => {
 }
 
 .chat-stream {
-  padding-top: 10rpx;
-  padding-bottom: 34rpx;
+  padding: 20rpx 28rpx 36rpx;
 }
 
 .bottom-anchor {
   height: 2rpx;
 }
 
-/* 欢迎区 */
+/* 空会话 */
 .welcome {
-  padding-top: 12rpx;
+  padding: 56rpx 8rpx 24rpx;
 }
 
-.welcome-card {
-  position: relative;
-  overflow: hidden;
-  padding: 32rpx 30rpx 24rpx;
-  border-radius: 32rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow);
-}
-
-.welcome-top {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
-
-.welcome-seal {
-  width: 92rpx;
-  height: 92rpx;
-  flex-shrink: 0;
-  border-radius: 28rpx;
+.welcome-mark {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--accent-soft);
-  border: 2rpx solid var(--accent-soft);
-  transform: rotate(-3deg);
+  width: 92rpx;
+  height: 92rpx;
+  margin-bottom: 30rpx;
+  border-radius: 50%;
+  border: 2rpx solid var(--ink);
+  background-color: var(--surface);
 }
 
-.welcome-seal-text {
-  font-size: 42rpx;
+.welcome-mark-text {
+  font-size: 32rpx;
   font-weight: 700;
   line-height: 1;
-  color: var(--accent);
+  color: var(--ink);
 }
 
-.welcome-top-copy {
-  flex: 1;
-  min-width: 0;
-  margin-left: 22rpx;
-  display: flex;
-  flex-direction: column;
+.welcome-eyebrow {
+  color: var(--muted);
+  letter-spacing: 3rpx;
 }
 
 .welcome-title {
   display: block;
-  margin-top: 4rpx;
-  font-size: 42rpx;
+  margin-top: 14rpx;
+  font-size: 50rpx;
   font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.5rpx;
+  line-height: 1.45;
   color: var(--ink);
 }
 
@@ -751,176 +660,82 @@ onUnload(() => {
   display: block;
   margin-top: 22rpx;
   font-size: 27rpx;
-  line-height: 1.82;
+  line-height: 1.85;
   color: var(--ink-2);
 }
 
-.welcome-divider {
-  height: 2rpx;
-  margin: 26rpx 0 22rpx;
-  background-color: var(--line-soft);
+.welcome-rule {
+  width: 72rpx;
+  height: 4rpx;
+  margin-top: 38rpx;
+  background-color: var(--warm);
 }
 
-.welcome-suggest-label {
+.welcome-foot {
   display: block;
+  margin-top: 22rpx;
   font-size: 22rpx;
-  font-weight: 700;
-  line-height: 1.6;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* 消息列表 */
+.msg-list {
+  padding-top: 8rpx;
+}
+
+.msg-row {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 34rpx;
+}
+
+.msg-row-user {
+  align-items: flex-end;
+}
+
+.msg-row-ai {
+  align-items: flex-start;
+}
+
+.msg-role {
+  margin: 0 10rpx 10rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1.4;
   letter-spacing: 2rpx;
   color: var(--muted);
 }
 
-.suggest-list {
-  margin-top: 10rpx;
-}
-
-.suggest-item {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding: 20rpx 16rpx;
-  margin-top: 8rpx;
-  border-radius: 18rpx;
-  border: 2rpx solid transparent;
-}
-
-.suggest-item:active {
-  opacity: 0.7;
-}
-
-.suggest-hover {
-  background-color: var(--bg-elev);
-  border-color: var(--line-soft);
-}
-
-.suggest-index {
-  flex-shrink: 0;
-  width: 52rpx;
-  font-size: 25rpx;
-  font-weight: 700;
-  line-height: 1.6;
-  color: var(--warm);
-}
-
-.suggest-text {
-  flex: 1;
-  min-width: 0;
-  font-size: 28rpx;
-  font-weight: 500;
-  line-height: 1.65;
-  color: var(--ink);
-}
-
-.suggest-arrow {
-  flex-shrink: 0;
-  margin-left: 14rpx;
-  font-size: 28rpx;
-  line-height: 1.6;
-  color: var(--accent);
-}
-
-.welcome-foot {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 24rpx;
-  padding: 0 10rpx;
-}
-
-.welcome-dot {
-  width: 8rpx;
-  height: 8rpx;
-  border-radius: 50%;
-  background-color: var(--warm);
-  margin-right: 12rpx;
-}
-
-.welcome-foot-text {
-  font-size: 22rpx;
-  line-height: 1.7;
-  color: var(--muted);
-  text-align: center;
-}
-
-/* 消息列表 */
-.msg-row {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  margin-bottom: 26rpx;
-}
-
-.msg-row-user {
-  justify-content: flex-end;
-}
-
-.ai-badge {
-  flex-shrink: 0;
-  width: 60rpx;
-  height: 60rpx;
-  margin-top: 4rpx;
-  margin-right: 14rpx;
-  border-radius: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--accent-soft);
-}
-
-.ai-badge-text {
-  font-size: 25rpx;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--accent);
-}
-
-.msg-col {
-  display: flex;
-  flex-direction: column;
-}
-
-.msg-col-ai {
-  flex: 1;
-  min-width: 0;
-  align-items: flex-start;
-}
-
-.msg-col-user {
-  flex: 0 1 auto;
-  max-width: 86%;
-  align-items: flex-end;
-}
-
 .bubble {
-  max-width: 100%;
-  word-break: break-word;
-  overflow-wrap: break-word;
+  border-radius: 28rpx;
 }
 
 .bubble-user {
-  padding: 20rpx 26rpx;
-  border-radius: 28rpx 8rpx 28rpx 28rpx;
-  background-color: var(--accent);
+  max-width: 86%;
+  padding: 22rpx 26rpx;
+  border-bottom-right-radius: 6rpx;
+  background-color: var(--ink);
+  color: var(--surface);
   box-shadow: var(--shadow-soft);
 }
 
 .bubble-text-user {
   display: block;
-  font-size: 29rpx;
-  line-height: 1.75;
-  color: var(--accent-contrast);
-  white-space: pre-wrap;
+  font-size: 28rpx;
+  line-height: 1.7;
+  color: var(--surface);
   word-break: break-word;
+  white-space: pre-wrap;
 }
 
 .bubble-ai {
   width: 100%;
-  padding: 20rpx 24rpx;
-  border-radius: 8rpx 28rpx 28rpx 28rpx;
+  padding: 26rpx 28rpx;
+  border-top-left-radius: 6rpx;
   background-color: var(--surface);
   border: 2rpx solid var(--line-soft);
+  color: var(--ink);
   box-shadow: var(--shadow-soft);
 }
 
@@ -928,21 +743,28 @@ onUnload(() => {
   width: 100%;
 }
 
-/* 正在思考 */
+/* 思考中：三点呼吸 */
 .typing {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 6rpx 0;
+  min-height: 52rpx;
+}
+
+.typing-dots {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-right: 18rpx;
 }
 
 .typing-dot {
-  width: 12rpx;
-  height: 12rpx;
+  width: 10rpx;
+  height: 10rpx;
+  margin-right: 8rpx;
   border-radius: 50%;
-  margin-right: 10rpx;
-  background-color: var(--warm);
-  animation: typing-pulse 1.2s ease-in-out infinite;
+  background-color: var(--muted);
+  animation: typing-breathe 1.2s ease-in-out infinite;
 }
 
 .typing-dot-2 {
@@ -950,36 +772,33 @@ onUnload(() => {
 }
 
 .typing-dot-3 {
+  margin-right: 0;
   animation-delay: 0.32s;
 }
 
 .typing-text {
-  margin-left: 8rpx;
   font-size: 25rpx;
   line-height: 1.6;
   color: var(--muted);
 }
 
-@keyframes typing-pulse {
-  0%,
-  80%,
-  100% {
+@keyframes typing-breathe {
+  0%, 80%, 100% {
     opacity: 0.28;
     transform: translateY(0);
   }
   40% {
     opacity: 1;
-    transform: translateY(-5rpx);
+    transform: translateY(-4rpx);
   }
 }
 
-/* 消息元信息 */
+/* 消息状态说明 */
 .msg-meta {
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin-top: 10rpx;
-  padding: 0 4rpx;
+  margin: 12rpx 8rpx 0;
 }
 
 .msg-meta-user {
@@ -988,7 +807,7 @@ onUnload(() => {
 
 .msg-meta-text {
   font-size: 21rpx;
-  line-height: 1.55;
+  line-height: 1.6;
   color: var(--muted);
 }
 
@@ -1001,35 +820,33 @@ onUnload(() => {
 }
 
 .stream-caret {
-  width: 6rpx;
+  width: 8rpx;
   height: 24rpx;
   margin-right: 10rpx;
-  border-radius: 4rpx;
-  background-color: var(--warm);
-  animation: caret-blink 0.9s steps(2, start) infinite;
+  background-color: var(--accent);
+  animation: caret-blink 0.9s steps(1, end) infinite;
 }
 
 @keyframes caret-blink {
-  0%,
-  100% {
+  0%, 49% {
     opacity: 1;
   }
-  50% {
+  50%, 100% {
     opacity: 0.15;
   }
 }
 
-/* 失败卡片 */
+/* 失败重试卡片 */
 .error-row {
-  margin-left: 74rpx;
-  margin-bottom: 26rpx;
+  margin-top: 6rpx;
 }
 
 .error-card {
-  padding: 24rpx 24rpx 22rpx;
-  border-radius: 8rpx 26rpx 26rpx 26rpx;
-  background-color: var(--danger-soft);
-  border: 2rpx solid var(--danger-soft);
+  padding: 26rpx 28rpx;
+  border-radius: 26rpx;
+  background-color: var(--surface);
+  border: 2rpx solid var(--line-soft);
+  box-shadow: var(--shadow-soft);
 }
 
 .error-head {
@@ -1039,40 +856,36 @@ onUnload(() => {
 }
 
 .error-mark {
-  width: 34rpx;
-  height: 34rpx;
+  width: 38rpx;
+  height: 38rpx;
   border-radius: 50%;
+  background-color: var(--danger-soft);
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--danger);
-  margin-right: 12rpx;
-  flex-shrink: 0;
 }
 
 .error-mark-text {
   font-size: 24rpx;
   font-weight: 700;
   line-height: 1;
-  color: var(--surface);
+  color: var(--danger);
 }
 
 .error-title {
-  flex: 1;
-  min-width: 0;
+  margin-left: 14rpx;
   font-size: 27rpx;
   font-weight: 700;
-  line-height: 1.55;
-  color: var(--danger);
+  line-height: 1.5;
+  color: var(--ink);
 }
 
 .error-message {
   display: block;
-  margin-top: 10rpx;
-  font-size: 26rpx;
+  margin-top: 14rpx;
+  font-size: 25rpx;
   line-height: 1.75;
-  color: var(--ink);
-  word-break: break-word;
+  color: var(--ink-2);
 }
 
 .error-foot {
@@ -1080,29 +893,27 @@ onUnload(() => {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  margin-top: 16rpx;
+  margin-top: 18rpx;
 }
 
 .error-code {
-  font-size: 21rpx;
-  line-height: 1.6;
+  font-size: 20rpx;
+  line-height: 1.5;
   letter-spacing: 1rpx;
   color: var(--muted);
-  margin-right: 12rpx;
 }
 
 .retry-btn {
   margin: 0;
   padding: 0 28rpx;
   height: 66rpx;
-  line-height: 66rpx;
+  line-height: 62rpx;
   border-radius: 999rpx;
-  border: none;
-  background-color: var(--danger);
-  color: var(--surface);
   font-size: 24rpx;
   font-weight: 700;
+  color: var(--surface);
+  background-color: var(--ink);
+  border: 2rpx solid var(--ink);
 }
 
 .retry-btn::after {
@@ -1113,17 +924,12 @@ onUnload(() => {
   opacity: 0.78;
 }
 
-/* 输入区 */
+/* 底部输入区 */
 .composer {
   flex-shrink: 0;
-  padding-top: 16rpx;
-  padding-bottom: 16rpx;
-  /* 先写 constant 兼容旧版 iOS WebView，再写 env；底部安全区避免被 Home 指示条遮挡 */
-  padding-bottom: calc(16rpx + constant(safe-area-inset-bottom));
-  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
   background-color: var(--bg-elev);
   border-top: 2rpx solid var(--line-soft);
-  box-shadow: 0 -8rpx 24rpx rgba(0, 0, 0, 0.04);
+  padding: 20rpx 28rpx calc(18rpx + env(safe-area-inset-bottom));
 }
 
 .composer-inner {
@@ -1140,10 +946,11 @@ onUnload(() => {
 .input-wrap {
   flex: 1;
   min-width: 0;
-  padding: 12rpx 20rpx;
+  padding: 16rpx 24rpx;
   border-radius: 26rpx;
   background-color: var(--surface);
   border: 2rpx solid var(--line);
+  transition: border-color 0.2s ease;
 }
 
 .input-wrap-over {
@@ -1151,32 +958,34 @@ onUnload(() => {
 }
 
 .chat-input {
-  display: block;
   width: 100%;
-  height: 92rpx;
-  padding: 0;
-  margin: 0;
+  height: 64rpx;
+  min-height: 64rpx;
+  max-height: 196rpx;
   font-size: 28rpx;
-  line-height: 46rpx;
+  line-height: 40rpx;
   color: var(--ink);
-  background-color: transparent;
+}
+
+.field-placeholder {
+  color: var(--muted);
+  opacity: 0.72;
 }
 
 .send-btn {
   flex-shrink: 0;
+  margin: 0 0 0 16rpx;
+  padding: 0 30rpx;
   width: auto;
-  min-width: 124rpx;
-  height: 88rpx;
-  line-height: 88rpx;
-  margin: 0 0 10rpx 14rpx;
-  padding: 0 28rpx;
-  border: none;
+  min-width: 122rpx;
+  height: 96rpx;
+  line-height: 96rpx;
   border-radius: 26rpx;
-  background-color: var(--accent);
-  color: var(--accent-contrast);
   font-size: 27rpx;
   font-weight: 700;
-  text-align: center;
+  color: var(--accent-contrast);
+  background-color: var(--accent);
+  border: none;
 }
 
 .send-btn::after {
@@ -1189,11 +998,10 @@ onUnload(() => {
 
 .stop-btn {
   background-color: var(--warm);
-  color: var(--accent-contrast);
+  color: #21140f;
 }
 
-.send-btn-disabled,
-.send-btn[disabled] {
+.send-btn-disabled {
   background-color: var(--surface-2);
   color: var(--muted);
 }
@@ -1203,32 +1011,28 @@ onUnload(() => {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 10rpx 8rpx 0;
+  margin-top: 12rpx;
+  padding: 0 4rpx;
 }
 
 .composer-note {
   flex: 1;
   min-width: 0;
   font-size: 21rpx;
-  line-height: 1.55;
+  line-height: 1.6;
   color: var(--muted);
-  margin-right: 12rpx;
-}
-
-.composer-note-over {
-  color: var(--danger);
-  font-weight: 600;
 }
 
 .composer-count {
   flex-shrink: 0;
-  font-size: 22rpx;
-  line-height: 1.55;
+  margin-left: 16rpx;
+  font-size: 21rpx;
+  line-height: 1.6;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
+.composer-note-over,
 .composer-count-over {
   color: var(--danger);
   font-weight: 700;

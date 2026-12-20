@@ -77,7 +77,7 @@ test('入口固定在右下角，避开原生 tabBar 与底部安全区，并为
   assert.match(fab, /<view class="ai-fab-spacer" aria-hidden="true"><\/view>/);
 });
 
-test('旧首页 AI 卡片、首屏 AI 按钮、关于页 CTA 和“我的”设置入口都已移除', () => {
+test('旧 AI 入口已移除，首页改为 Flutter 结构的题图、最近文章、项目与图集', () => {
   const index = read(sourceOf('pages/index/index'));
   const about = read(sourceOf('pages/about/about'));
   const mine = read(sourceOf('pages/mine/mine'));
@@ -89,7 +89,13 @@ test('旧首页 AI 卡片、首屏 AI 按钮、关于页 CTA 和“我的”设�
   }
   assert.doesNotMatch(index, /问 AI 助手/);
   assert.doesNotMatch(index, /class="ai-entry|ai-entry-hover|hero-btn-ghost/);
-  assert.match(index, />开始阅读<\/button>/, '首页主视觉仍保留开始阅读');
+  assert.doesNotMatch(index, /开始阅读/, '旧首页主视觉按钮已随重设计移除');
+  assert.match(index, /class="hero-card card"/);
+  assert.match(index, /class="hero-title serif"/);
+  assert.match(index, /<SectionHeader title="最近写的" trailing="全部文章 →"/);
+  assert.match(index, /<SectionHeader title="做过的项目" trailing="全部项目 →"/);
+  assert.match(index, /<SectionHeader title="风景图片" \/>/);
+  assert.match(index, /posts\.slice\(0, 8\)/, '首页展示最近 8 篇文章');
   assert.doesNotMatch(about, /class="ai-cta|ai-cta-/);
   assert.doesNotMatch(mine, /博客 AI 助手/);
   assert.doesNotMatch(site, /\baiTitle\b|\baiDescription\b/);

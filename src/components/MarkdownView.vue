@@ -189,7 +189,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 
 .md-p {
   margin-bottom: 26rpx;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: 32rpx;
   line-height: 1.9;
   letter-spacing: 0.4rpx;
@@ -219,7 +219,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 .md-li-body {
   flex: 1;
   min-width: 0;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: 31rpx;
   line-height: 1.9;
   white-space: pre-wrap;
@@ -234,7 +234,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 }
 
 .md-quote-p {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: 30rpx;
   line-height: 1.85;
   white-space: pre-wrap;
@@ -371,7 +371,7 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
   padding: 20rpx 20rpx;
   font-size: 25rpx;
   line-height: 1.7;
-  color: var(--ink-2);
+  color: var(--ink);
   word-break: break-word;
 }
 
@@ -392,49 +392,57 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
   text-align: right;
 }
 
-/* AI 对话气泡的紧凑版：结构不变，只收紧节奏与字号 */
+/* AI 对话气泡：纸面正文、墨色标题，代码/引用都留在纸面体系内 */
 .markdown.markdown-chat {
-  font-size: 28rpx;
-  line-height: 1.8;
+  font-size: 27rpx;
+  line-height: 1.78;
+  letter-spacing: 0.2rpx;
+  color: var(--ink);
 }
 
 .markdown-chat .md-heading {
-  margin-top: 24rpx;
-  margin-bottom: 10rpx;
+  margin-top: 26rpx;
+  margin-bottom: 12rpx;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.markdown-chat .md-heading:first-child {
+  margin-top: 0;
 }
 
 .markdown-chat .md-h1 {
   margin-top: 4rpx;
   font-size: 34rpx;
+  line-height: 1.45;
 }
 
 .markdown-chat .md-h2 {
-  padding-left: 20rpx;
-  font-size: 32rpx;
+  padding-left: 0;
+  font-size: 31rpx;
+  line-height: 1.5;
 }
 
 .markdown-chat .md-h2::before {
-  top: 8rpx;
-  bottom: 8rpx;
-  width: 6rpx;
-  border-radius: 6rpx;
+  display: none;
 }
 
 .markdown-chat .md-h3 {
-  font-size: 30rpx;
+  font-size: 29rpx;
 }
 
 .markdown-chat .md-h4,
 .markdown-chat .md-h5,
 .markdown-chat .md-h6 {
-  margin-top: 18rpx;
-  font-size: 28rpx;
+  margin-top: 20rpx;
+  font-size: 27rpx;
 }
 
 .markdown-chat .md-p {
-  margin-bottom: 14rpx;
-  font-size: 28rpx;
-  line-height: 1.8;
+  margin-bottom: 16rpx;
+  color: var(--ink);
+  font-size: 27rpx;
+  line-height: 1.78;
   letter-spacing: 0.2rpx;
 }
 
@@ -443,70 +451,126 @@ function quoteTokens(block: Extract<MarkdownBlock, { type: 'quote' }>): InlineTo
 }
 
 .markdown-chat .md-list {
-  margin: 4rpx 0 14rpx;
+  margin: 6rpx 0 16rpx;
 }
 
 .markdown-chat .md-li {
-  margin-bottom: 6rpx;
+  margin-bottom: 8rpx;
 }
 
 .markdown-chat .md-li-marker {
-  width: 38rpx;
-  font-size: 26rpx;
+  width: 34rpx;
+  font-size: 25rpx;
   line-height: 1.8;
+  color: var(--muted);
 }
 
 .markdown-chat .md-li-body {
-  font-size: 28rpx;
+  color: var(--ink);
+  font-size: 27rpx;
   line-height: 1.8;
 }
 
 .markdown-chat .md-quote {
-  margin: 14rpx 0;
-  padding: 14rpx 18rpx;
-  border-left-width: 6rpx;
-  border-radius: 0 16rpx 16rpx 0;
+  margin: 18rpx 0;
+  padding: 16rpx 20rpx;
+  border-left: 6rpx solid var(--accent);
+  border-radius: 0;
+  background-color: var(--bg-elev);
 }
 
 .markdown-chat .md-quote-p {
-  font-size: 27rpx;
+  margin-bottom: 8rpx;
+  color: var(--ink);
+  font-size: 25rpx;
   line-height: 1.75;
 }
 
 .markdown-chat .md-hr {
-  margin: 24rpx auto;
+  width: 100%;
+  height: 2rpx;
+  margin: 26rpx 0;
+  background-color: var(--line-soft);
 }
 
 .markdown-chat .md-figure {
-  margin: 16rpx 0 18rpx;
+  margin: 18rpx 0 20rpx;
+}
+
+.markdown-chat .md-image {
+  border-radius: 16rpx;
+  border: 2rpx solid var(--line-soft);
+}
+
+.markdown-chat .md-figure-caption {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  text-align: left;
 }
 
 .markdown-chat .md-code {
-  margin: 14rpx 0 18rpx;
-  border-radius: 16rpx;
+  margin: 18rpx 0 20rpx;
+  border-radius: 18rpx;
+  border: 2rpx solid var(--line);
+  background-color: var(--bg-elev);
+  box-shadow: none;
 }
 
 .markdown-chat .md-code-bar {
-  height: 56rpx;
+  height: 58rpx;
   padding: 0 18rpx;
+  background-color: var(--surface-2);
+  border-bottom: 2rpx solid var(--line-soft);
+}
+
+.markdown-chat .md-code-lang {
+  color: var(--muted);
+  font-size: 21rpx;
+  letter-spacing: 2rpx;
+}
+
+.markdown-chat .md-copy-btn {
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid var(--line);
+  background-color: var(--surface);
+  color: var(--ink-2);
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.markdown-chat .md-code-scroll {
+  background-color: var(--bg-elev);
 }
 
 .markdown-chat .md-code-inner {
-  padding: 18rpx 20rpx 20rpx;
+  padding: 20rpx 22rpx 24rpx;
 }
 
 .markdown-chat .md-code-text {
-  font-size: 23rpx;
-  line-height: 1.68;
+  color: var(--ink);
+  font-size: 22rpx;
+  line-height: 1.72;
 }
 
 .markdown-chat .md-table-scroll {
-  margin: 14rpx 0 18rpx;
+  margin: 18rpx 0 20rpx;
   border-radius: 16rpx;
+  border-color: var(--line);
+  background-color: var(--bg-elev);
+}
+
+.markdown-chat .md-thead {
+  background-color: var(--surface-2);
+}
+
+.markdown-chat .md-tr {
+  border-bottom-color: var(--line-soft);
 }
 
 .markdown-chat .md-td {
   padding: 14rpx 14rpx;
   font-size: 23rpx;
+  color: var(--ink);
 }
 </style>

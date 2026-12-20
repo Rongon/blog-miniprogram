@@ -1,7 +1,7 @@
 /**
  * 文章卡片外观的静态回归检查（不依赖微信运行时）。
  * 运行：node scripts/test-article-card.mjs
- * 防止首页、文章列表或文章详情重新引入透明的扁平行样式。
+ * 防止首页或文章列表重新引入透明的扁平行样式。
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,16 +18,17 @@ function test(name, fn) {
 test('ArticleCard 使用全局卡片外观且不再有 flat 变体', () => {
   const card = read('src/components/ArticleCard.vue');
   assert.doesNotMatch(card, /\bflat\b/i);
-  assert.match(card, /:class="\['article-card',\s*'card',/);
+  assert.match(card, /class="article-card card"/);
   assert.match(card, /\.article-card\s*\{[^}]*overflow:\s*hidden/);
   assert.doesNotMatch(card, /background-color:\s*transparent/);
+  assert.match(card, /class="article-thumb"/, '文章缩略图应保留在右侧');
+  assert.match(card, /post\.tags\.join\('  ·  '\)/, '标签用间隔点排成一行');
 });
 
-test('首页、文章列表和文章详情的所有 ArticleCard 调用都不传 flat', () => {
+test('首页和文章列表的 ArticleCard 调用都不传 flat', () => {
   const pages = [
     'src/pages/index/index.vue',
     'src/pages/articles/articles.vue',
-    'src/pages/article/detail.vue',
   ];
   for (const page of pages) {
     const source = read(page);
@@ -36,11 +37,13 @@ test('首页、文章列表和文章详情的所有 ArticleCard 调用都不传 
   }
 });
 
-test('详情页相关文章外层只负责布局，不再包第二层卡片', () => {
+test('详情页改为封面、正文、评论的纵向层级，不再保留相关文章', () => {
   const detail = read('src/pages/article/detail.vue');
-  const style = detail.slice(detail.indexOf('<style'));
-  const relatedRule = style.match(/\.related-list\s*\{[^}]*\}/s);
-  assert.equal(relatedRule, null, '相关文章应直接由 ArticleCard 提供卡片外观');
+  assert.doesNotMatch(detail, /<ArticleCard\b|relatedPosts|related-list/);
+  assert.match(detail, /class="cover-wrap"/);
+  assert.match(detail, /class="detail-title serif"/);
+  assert.match(detail, /class="article-body"/);
+  assert.match(detail, /class="comments-section"/);
 });
 
 test('统一卡片沿用全局卡片 token（surface / line-soft / 28rpx 圆角）', () => {
@@ -52,24 +55,17 @@ test('统一卡片沿用全局卡片 token（surface / line-soft / 28rpx 圆角�
   assert.match(cardRule[1], /border-radius:\s*28rpx/);
 });
 
-test('关于页的统计、说明、技术栈和工作与学习时间线统一使用全局 card', () => {
+test('关于页由数据驱动的统一卡片和 SectionHeader 组成', () => {
   const about = read('src/pages/about/about.vue');
-  for (const className of ['about-dashboard card', 'skill-card card', 'timeline card']) {
-    assert.ok(about.includes(`class="${className}"`), `关于页缺少统一卡片：${className}`);
-  }
-  assert.equal((about.match(/class="paper-card card"/g) ?? []).length, 2, '两块说明内容都应使用全局卡片');
-
-  const style = about.slice(about.indexOf('<style'));
-  for (const selector of ['about-dashboard', 'paper-card', 'skill-card', 'timeline']) {
-    const rule = style.match(new RegExp(`\\.${selector}\\s*\\{([^}]*)\\}`, 's'));
-    assert.ok(rule, `关于页应保留 .${selector} 的布局样式`);
-    assert.doesNotMatch(rule[1], /background-color|border-radius|box-shadow|(^|;)\s*border:/s,
-      `.${selector} 不应重复定义全局卡片外观`);
-  }
-  const timelineRule = style.match(/\.timeline\s*\{([^}]*)\}/s);
-  assert.match(timelineRule[1], /padding:/, '时间线卡片应有内边距');
-  assert.match(style, /\.timeline-dot\s*\{[^}]*border:\s*4rpx solid var\(--surface\)/s,
-    '时间线圆点应贴合卡片底色');
+  const site = read('src/data/site.ts');
+  assert.match(about, /import SectionHeader from '@\/components\/SectionHeader\.vue'/);
+  assert.match(about, /v-for="section in aboutSections"[^>]*class="about-card card"/);
+  assert.match(about, /<SectionHeader :title="section\.title" \/>/);
+  assert.match(about, /v-for="paragraph in section\.paragraphs"/);
+  assert.match(about, /v-for="bullet in section\.bullets \|\| \[\]"/);
+  assert.match(site, /export const aboutSections\b/);
+  assert.doesNotMatch(about, /about-dashboard|paper-card|skill-card|timeline/);
+  assert.match(about, /<FloatingAi id="global-ai-fab" tab \/>/);
 });
 
 let passed = 0;

@@ -60,14 +60,11 @@ function openChat(): void {
   min-width: 108rpx;
   margin: 0;
   padding: 0;
-  border: 2rpx solid rgba(255, 249, 239, 0.2);
+  border: 2rpx solid var(--ink);
   border-radius: 50%;
-  background-color: #20242b;
-  color: #fbf5ea;
-  box-shadow:
-    0 0 0 6rpx rgba(251, 245, 234, 0.07),
-    0 18rpx 38rpx rgba(19, 17, 14, 0.28),
-    inset 0 2rpx 2rpx rgba(255, 249, 239, 0.12);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 10rpx 26rpx rgba(37, 35, 31, 0.16);
   line-height: 1;
   overflow: visible;
 }
