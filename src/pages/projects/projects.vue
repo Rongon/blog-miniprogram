@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app';
 import AppMasthead from '@/components/AppMasthead.vue';
+import FloatingAi from '@/components/FloatingAi.vue';
 import StateNotice from '@/components/StateNotice.vue';
 import { projects } from '@/data/projects';
 import type { Project } from '@/data/types';
@@ -112,6 +113,7 @@ onShow(() => {
         <button class="btn btn-soft btn-small more-btn" hover-class="btn-hover" @tap="goArticles">去读文章</button>
       </view>
     </view>
+    <FloatingAi id="global-ai-fab" tab />
   </view>
 </template>
 

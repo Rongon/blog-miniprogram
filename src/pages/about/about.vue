@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import AppMasthead from '@/components/AppMasthead.vue';
+import FloatingAi from '@/components/FloatingAi.vue';
 import { aboutNow, aboutStack, contactEmail, site, skillGroups, timeline } from '@/data/site';
 import { posts } from '@/data/posts.generated';
 import { projects } from '@/data/projects';
@@ -40,15 +41,6 @@ function goProjects(): void {
 
 function goArticles(): void {
   uni.switchTab({ url: '/pages/articles/articles' });
-}
-
-function goAi(): void {
-  uni.navigateTo({
-    url: '/pages/ai/chat',
-    fail: () => {
-      uni.showToast({ title: 'AI 助手暂时无法打开，请稍后重试', icon: 'none' });
-    },
-  });
 }
 
 onShow(() => {
@@ -206,26 +198,13 @@ onShow(() => {
         </view>
       </view>
 
-      <!-- AI 入口 -->
-      <view class="ai-cta" hover-class="ai-cta-hover" @tap="goAi">
-        <view class="ai-cta-head">
-          <text class="ai-cta-mark">✦</text>
-          <text class="ai-cta-eyebrow">博客 AI 助手</text>
-        </view>
-        <text class="ai-cta-title serif">{{ site.aiTitle }}</text>
-        <text class="ai-cta-text">{{ site.aiDescription }}</text>
-        <view class="ai-cta-action">
-          <text class="ai-cta-action-text">去提问</text>
-          <text class="ai-cta-arrow">→</text>
-        </view>
-      </view>
-
       <view class="about-foot">
         <view class="about-foot-line"></view>
         <text class="about-foot-text">写代码，也记录风景。</text>
         <text class="about-foot-link" hover-class="link-hover" @tap="goArticles">去读文章 →</text>
       </view>
     </view>
+    <FloatingAi id="global-ai-fab" tab />
   </view>
 </template>
 
@@ -613,97 +592,6 @@ onShow(() => {
 
 .contact-btn {
   margin-left: 16rpx;
-}
-
-/* AI CTA */
-.ai-cta {
-  margin-top: 30rpx;
-  padding: 34rpx 30rpx 30rpx;
-  border-radius: 30rpx;
-  background-color: var(--ink);
-  color: var(--bg);
-  box-shadow: 0 16rpx 36rpx rgba(24, 21, 17, 0.16);
-}
-
-.ai-cta-hover {
-  opacity: 0.9;
-}
-
-.ai-cta-head {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
-
-.ai-cta-mark {
-  width: 52rpx;
-  height: 52rpx;
-  line-height: 52rpx;
-  text-align: center;
-  border-radius: 16rpx;
-  background-color: var(--warm);
-  color: #fff8ec;
-  font-size: 28rpx;
-}
-
-.ai-cta-eyebrow {
-  margin-left: 14rpx;
-  font-size: 22rpx;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 2rpx;
-  color: var(--warm);
-}
-
-.theme-dark .ai-cta-eyebrow {
-  color: #cf8a65;
-}
-
-.ai-cta-title {
-  display: block;
-  margin-top: 20rpx;
-  font-size: 38rpx;
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--bg);
-}
-
-.ai-cta-text {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 26rpx;
-  line-height: 1.75;
-  color: var(--bg);
-  opacity: 0.76;
-}
-
-.ai-cta-action {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin-top: 22rpx;
-}
-
-.ai-cta-action-text {
-  font-size: 27rpx;
-  font-weight: 700;
-  line-height: 1.6;
-  color: var(--warm);
-}
-
-.theme-dark .ai-cta-action-text {
-  color: #cf8a65;
-}
-
-.ai-cta-arrow {
-  margin-left: 10rpx;
-  font-size: 30rpx;
-  line-height: 1.6;
-  color: var(--warm);
-}
-
-.theme-dark .ai-cta-arrow {
-  color: #cf8a65;
 }
 
 .about-foot {

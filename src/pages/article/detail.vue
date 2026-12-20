@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { onLoad, onShareAppMessage, onShow } from '@dcloudio/uni-app';
 import ArticleCard from '@/components/ArticleCard.vue';
+import FloatingAi from '@/components/FloatingAi.vue';
 import MarkdownView from '@/components/MarkdownView.vue';
 import StateNotice from '@/components/StateNotice.vue';
 import { posts } from '@/data/posts.generated';
@@ -723,6 +724,7 @@ onShareAppMessage(() => {
         </view>
       </view>
     </template>
+    <FloatingAi id="global-ai-fab" />
   </view>
 </template>
 

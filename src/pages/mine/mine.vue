@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import AppMasthead from '@/components/AppMasthead.vue';
+import FloatingAi from '@/components/FloatingAi.vue';
 import { posts } from '@/data/posts.generated';
 import { projects } from '@/data/projects';
 import { ApiError } from '@/services/http';
@@ -164,15 +165,6 @@ function confirmLogout(): void {
 
 function goAbout(): void {
   uni.switchTab({ url: '/pages/about/about' });
-}
-
-function goAi(): void {
-  uni.navigateTo({
-    url: '/pages/ai/chat',
-    fail: () => {
-      uni.showToast({ title: 'AI 助手暂时无法打开，请稍后重试', icon: 'none' });
-    },
-  });
 }
 
 onShow(() => {
@@ -341,14 +333,6 @@ onShow(() => {
             </view>
             <text class="setting-arrow">→</text>
           </view>
-          <view class="setting-divider"></view>
-          <view class="setting-row setting-row-link" hover-class="setting-row-hover" @tap="goAi">
-            <view class="setting-copy">
-              <text class="setting-title">博客 AI 助手</text>
-              <text class="setting-desc">匿名可用，不需要登录。回答由模型生成，请自行核对重要信息。</text>
-            </view>
-            <text class="setting-arrow">→</text>
-          </view>
         </view>
       </view>
 
@@ -360,6 +344,7 @@ onShow(() => {
         <text class="privacy-sign serif">Rongon · {{ themeLabel }}</text>
       </view>
     </view>
+    <FloatingAi id="global-ai-fab" tab />
   </view>
 </template>
 

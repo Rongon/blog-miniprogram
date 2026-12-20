@@ -23,8 +23,6 @@ export const site = {
     '这里是曾泽龙的技术博客。写前端与性能实验，记录做过的事和验证过程，也收藏一些生活里的照片。',
   heroCaption: '题图 · 海岸线，下午四点',
   heroImage: '/static/media/photos/coast-10.jpg',
-  aiTitle: '有技术问题？问问 AI 助手',
-  aiDescription: '匿名可用，支持连续追问。回答由 AI 生成，涉及事实请自行核对。',
   coastlineSlug: 'coastline',
   gallery: [
     { src: '/static/media/photos/coast-02.jpg', alt: '浪与沙滩' },

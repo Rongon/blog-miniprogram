@@ -12,6 +12,7 @@ import {
   type AiRole,
 } from '@/services/ai';
 import { applyNativeTheme, useTheme } from '@/stores/theme';
+import { clearAiChatState, loadAiChatState, saveAiChatState } from '@/utils/aiChatStorage';
 
 const { themeClass } = useTheme();
 
@@ -48,9 +49,10 @@ const suggestions: SuggestionItem[] = [
 ];
 
 /* ---------------- 页面与滚动状态 ---------------- */
-const messages = ref<ChatMessage[]>([]);
+const restoredChat = loadAiChatState();
+const messages = ref<ChatMessage[]>(restoredChat?.messages ?? []);
 const generating = ref(false);
-const lastFailed = ref<FailedAttempt | null>(null);
+const lastFailed = ref<FailedAttempt | null>(restoredChat?.lastFailed ?? null);
 const bottomAnchorId = ref('');
 const stickToBottom = ref(true);
 const scrollViewportHeight = ref(0);
@@ -157,6 +159,11 @@ function notify(title: string, duration = 2000): void {
   uni.showToast({ title, icon: 'none', duration });
 }
 
+function persistConversation(): void {
+  // 存储配额/权限出错不应打断正在进行的问答；saveAiChatState 内部已吞掉异常。
+  saveAiChatState(messages.value, lastFailed.value);
+}
+
 /* ---------------- 对话主流程 ---------------- */
 function buildHistory(): AiMessage[] {
   // 失败/被停止且没有回答的用户消息、中断且仅部分输出的 AI 消息都不进入后续上下文。
@@ -203,6 +210,7 @@ function settleFailure(
   activeUserId = '';
   activeAssistantId = '';
   activeQuestion = '';
+  persistConversation();
   if (stickToBottom.value) scrollToBottomSoon();
 }
 
@@ -262,6 +270,7 @@ function sendQuestion(question: string): boolean {
       activeUserId = '';
       activeAssistantId = '';
       activeQuestion = '';
+      persistConversation();
       if (stickToBottom.value) scrollToBottomSoon();
     },
     onError(error: AiChatError): void {
@@ -309,6 +318,7 @@ function stopGenerating(): void {
       };
     }
   }
+  persistConversation();
   if (stickToBottom.value) scrollToBottomSoon();
 }
 
@@ -350,13 +360,14 @@ function clearConversation(): void {
   bottomAnchorId.value = '';
   anchorFlip = false;
   stickToBottom.value = true;
+  clearAiChatState();
 }
 
 function requestClear(): void {
   if (generating.value) {
     uni.showModal({
       title: '清空对话？',
-      content: '正在生成的回答会被立即停止，当前页面里的所有消息会一起清除。',
+      content: '正在生成的回答会被立即停止，本机保存的对话记录会一起清除，且无法恢复。',
       confirmText: '清空',
       confirmColor: '#B3443C',
       cancelText: '取消',
@@ -369,7 +380,7 @@ function requestClear(): void {
   if (!messages.value.length) return;
   uni.showModal({
     title: '清空对话？',
-    content: '当前页面里的所有消息会被清除，无法恢复。历史记录不会上传或另存。',
+    content: '本机保存的对话记录会被清除，无法恢复。之后提问时，最近的对话仍会发送给 AI 服务作为上下文。',
     confirmText: '清空',
     confirmColor: '#B3443C',
     cancelText: '取消',
@@ -382,6 +393,8 @@ function requestClear(): void {
 /* ---------------- 页面生命周期 ---------------- */
 onReady(() => {
   measureScrollViewport();
+  // 重新进入时若恢复了对话，直接定位到最新一条。
+  if (messages.value.length > 0) scrollToBottomSoon();
 });
 
 onShow(() => {
@@ -400,6 +413,8 @@ onUnload(() => {
     clearTimeout(scrollTimer);
     scrollTimer = null;
   }
+  // 离开页面即停止生成；生成中的最后一条会由存储层整理为已收到的部分（或标记未完成）。
+  persistConversation();
 });
 </script>
 
@@ -466,7 +481,7 @@ onUnload(() => {
           </view>
           <view class="welcome-foot">
             <view class="welcome-dot"></view>
-            <text class="welcome-foot-text">匿名可用 · 不需要登录 · 对话只保留在当前页面</text>
+            <text class="welcome-foot-text">匿名可用 · 不需要登录 · 对话仅保存在本机，可随时清空</text>
           </view>
         </view>
 

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import AppMasthead from '@/components/AppMasthead.vue';
 import ArticleCard from '@/components/ArticleCard.vue';
+import FloatingAi from '@/components/FloatingAi.vue';
 import { posts } from '@/data/posts.generated';
 import { projects } from '@/data/projects';
 import { site } from '@/data/site';
@@ -33,15 +34,6 @@ function goProjects(): void {
 
 function goAbout(): void {
   goTab('/pages/about/about');
-}
-
-function goAi(): void {
-  uni.navigateTo({
-    url: '/pages/ai/chat',
-    fail: () => {
-      uni.showToast({ title: 'AI 助手暂时无法打开，请重试', icon: 'none' });
-    },
-  });
 }
 
 function previewPhoto(index: number): void {
@@ -81,7 +73,6 @@ onShow(() => {
           <text class="hero-desc">这里记录前端性能、TypeScript 与工程化实践，也收藏旅行途中的照片和偶尔的思考。</text>
           <view class="hero-actions">
             <button class="btn hero-btn-primary" hover-class="btn-hover" @tap="goArticles">开始阅读</button>
-            <button class="btn hero-btn-ghost" hover-class="btn-hover" @tap="goAi">问 AI 助手</button>
           </view>
         </view>
       </view>
@@ -101,21 +92,6 @@ onShow(() => {
           <text class="stat-value serif">2026</text>
           <text class="stat-label">仍在持续更新</text>
         </view>
-      </view>
-    </view>
-
-    <!-- AI 助手入口 -->
-    <view class="shell">
-      <view class="ai-entry" hover-class="ai-entry-hover" @tap="goAi">
-        <view class="ai-mark">
-          <text class="ai-mark-text">✦</text>
-        </view>
-        <view class="ai-copy">
-          <text class="ai-eyebrow">AI · 博客助手</text>
-          <text class="ai-title serif">对文章、项目或技术有疑问？</text>
-          <text class="ai-desc">{{ site.aiDescription }}</text>
-        </view>
-        <text class="ai-arrow">→</text>
       </view>
     </view>
 
@@ -175,6 +151,7 @@ onShow(() => {
         <text class="footer-sub">文章与照片均为原创记录 · 小程序版</text>
       </view>
     </view>
+    <FloatingAi id="global-ai-fab" tab />
   </view>
 </template>
 
@@ -275,18 +252,6 @@ onShow(() => {
   font-weight: 700;
 }
 
-.hero-btn-ghost {
-  margin-left: 18rpx;
-  height: 82rpx;
-  padding: 0 32rpx;
-  border-radius: 22rpx;
-  background-color: rgba(251, 245, 234, 0.1);
-  border: 2rpx solid rgba(251, 245, 234, 0.48);
-  color: #fbf5ea;
-  font-size: 28rpx;
-  font-weight: 600;
-}
-
 /* 数字栏 */
 .hero-stats {
   display: flex;
@@ -325,88 +290,6 @@ onShow(() => {
   height: 52rpx;
   background-color: var(--line-soft);
   flex-shrink: 0;
-}
-
-/* AI 入口 */
-.ai-entry {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin-top: 34rpx;
-  padding: 28rpx 26rpx;
-  border-radius: 30rpx;
-  background-color: var(--ink);
-  color: var(--bg);
-  box-shadow: 0 16rpx 36rpx rgba(24, 21, 17, 0.16);
-}
-
-.ai-entry-hover {
-  opacity: 0.9;
-}
-
-.ai-mark {
-  width: 88rpx;
-  height: 88rpx;
-  border-radius: 28rpx;
-  background-color: var(--warm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.ai-mark-text {
-  color: #fff8ec;
-  font-size: 42rpx;
-  line-height: 1;
-}
-
-.ai-copy {
-  flex: 1;
-  min-width: 0;
-  margin-left: 22rpx;
-  display: flex;
-  flex-direction: column;
-}
-
-.ai-eyebrow {
-  color: var(--warm);
-  font-size: 20rpx;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 3rpx;
-}
-
-.theme-dark .ai-eyebrow {
-  color: #cf8a65;
-}
-
-.ai-title {
-  margin-top: 4rpx;
-  color: var(--bg);
-  font-size: 32rpx;
-  font-weight: 700;
-  line-height: 1.5;
-}
-
-.ai-desc {
-  margin-top: 6rpx;
-  color: var(--bg);
-  opacity: 0.72;
-  font-size: 23rpx;
-  line-height: 1.65;
-}
-
-.ai-arrow {
-  margin-left: 14rpx;
-  color: var(--warm);
-  font-size: 40rpx;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.theme-dark .ai-arrow {
-  color: #cf8a65;
 }
 
 .section-head-copy {

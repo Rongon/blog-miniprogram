@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import AppMasthead from '@/components/AppMasthead.vue';
 import ArticleCard from '@/components/ArticleCard.vue';
+import FloatingAi from '@/components/FloatingAi.vue';
 import StateNotice from '@/components/StateNotice.vue';
 import { posts } from '@/data/posts.generated';
 import { applyNativeTheme, useTheme } from '@/stores/theme';
@@ -163,6 +164,7 @@ onShow(() => {
         <button class="btn btn-soft btn-small empty-action" hover-class="btn-hover" @tap="resetFilters">查看全部文章</button>
       </view>
     </view>
+    <FloatingAi id="global-ai-fab" tab />
   </view>
 </template>
 

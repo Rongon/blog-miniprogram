@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad, onShareAppMessage, onShow } from '@dcloudio/uni-app';
+import FloatingAi from '@/components/FloatingAi.vue';
 import MarkdownInline from '@/components/MarkdownInline.vue';
 import StateNotice from '@/components/StateNotice.vue';
 import { getProjectBySlug } from '@/data/projects';
@@ -207,6 +208,7 @@ onShareAppMessage(() => {
       </view>
       <text class="foot-mark serif">Rongon · Blog</text>
     </view>
+    <FloatingAi id="global-ai-fab" />
   </view>
 </template>
 
