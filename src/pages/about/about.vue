@@ -76,7 +76,7 @@ onShow(() => {
           <text class="about-tag">中后台系统</text>
           <text class="about-tag">性能实验</text>
         </view>
-        <view class="about-dashboard">
+        <view class="about-dashboard card">
           <view class="dash-item">
             <text class="dash-num serif">{{ posts.length }}</text>
             <text class="dash-label">篇文章</text>
@@ -102,7 +102,7 @@ onShow(() => {
             <text class="section-title">现在在做什么</text>
           </view>
         </view>
-        <view class="paper-card">
+        <view class="paper-card card">
           <text v-for="(paragraph, index) in aboutNow" :key="index" class="body-text">{{ paragraph }}</text>
         </view>
       </view>
@@ -115,7 +115,7 @@ onShow(() => {
             <text class="section-title">常用技术栈</text>
           </view>
         </view>
-        <view class="skill-card">
+        <view class="skill-card card">
           <view v-for="group in skillGroups" :key="group.label" class="skill-row">
             <text class="skill-label">{{ group.label }}</text>
             <view class="skill-items">
@@ -134,7 +134,7 @@ onShow(() => {
             <text class="section-title">工作与学习</text>
           </view>
         </view>
-        <view class="timeline">
+        <view class="timeline card">
           <view v-for="(item, index) in timeline" :key="item.title" class="timeline-item">
             <view class="timeline-rail">
               <view :class="['timeline-dot', index === 0 ? 'timeline-dot-active' : '']"></view>
@@ -157,7 +157,7 @@ onShow(() => {
             <text class="section-title">关于这个站和小程序</text>
           </view>
         </view>
-        <view class="paper-card">
+        <view class="paper-card card">
           <text class="body-text">这个站点本身就是一个可以反复验证的地方：同一份内容，优化前和优化后各部署一版，把数字摆在明面上。Web 端是主站；你现在看到的是它的 uni-app 微信小程序版本，内容与 Web 同源。</text>
           <view class="stack-list">
             <view v-for="item in aboutStack" :key="item.label" class="stack-row">
@@ -294,10 +294,6 @@ onShow(() => {
   justify-content: space-between;
   margin-top: 28rpx;
   padding: 28rpx 16rpx;
-  border-radius: 28rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
 }
 
 .dash-item {
@@ -341,10 +337,6 @@ onShow(() => {
 .paper-card {
   margin-top: 18rpx;
   padding: 34rpx 30rpx;
-  border-radius: 28rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
 }
 
 .body-text {
@@ -360,10 +352,6 @@ onShow(() => {
 
 .skill-card {
   margin-top: 18rpx;
-  border-radius: 28rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
   overflow: hidden;
 }
 
@@ -418,8 +406,8 @@ onShow(() => {
 }
 
 .timeline {
-  margin-top: 20rpx;
-  padding: 8rpx 0;
+  margin-top: 18rpx;
+  padding: 30rpx 28rpx 30rpx 24rpx;
 }
 
 .timeline-item {
@@ -442,7 +430,7 @@ onShow(() => {
   height: 18rpx;
   border-radius: 50%;
   background-color: var(--line);
-  border: 4rpx solid var(--bg);
+  border: 4rpx solid var(--surface);
   box-shadow: 0 0 0 2rpx var(--line);
   flex-shrink: 0;
 }
@@ -467,6 +455,10 @@ onShow(() => {
   padding-bottom: 36rpx;
   display: flex;
   flex-direction: column;
+}
+
+.timeline-item:last-child .timeline-content {
+  padding-bottom: 0;
 }
 
 .timeline-period {

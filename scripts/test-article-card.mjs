@@ -52,6 +52,26 @@ test('统一卡片沿用全局卡片 token（surface / line-soft / 28rpx 圆角�
   assert.match(cardRule[1], /border-radius:\s*28rpx/);
 });
 
+test('关于页的统计、说明、技术栈和工作与学习时间线统一使用全局 card', () => {
+  const about = read('src/pages/about/about.vue');
+  for (const className of ['about-dashboard card', 'skill-card card', 'timeline card']) {
+    assert.ok(about.includes(`class="${className}"`), `关于页缺少统一卡片：${className}`);
+  }
+  assert.equal((about.match(/class="paper-card card"/g) ?? []).length, 2, '两块说明内容都应使用全局卡片');
+
+  const style = about.slice(about.indexOf('<style'));
+  for (const selector of ['about-dashboard', 'paper-card', 'skill-card', 'timeline']) {
+    const rule = style.match(new RegExp(`\\.${selector}\\s*\\{([^}]*)\\}`, 's'));
+    assert.ok(rule, `关于页应保留 .${selector} 的布局样式`);
+    assert.doesNotMatch(rule[1], /background-color|border-radius|box-shadow|(^|;)\s*border:/s,
+      `.${selector} 不应重复定义全局卡片外观`);
+  }
+  const timelineRule = style.match(/\.timeline\s*\{([^}]*)\}/s);
+  assert.match(timelineRule[1], /padding:/, '时间线卡片应有内边距');
+  assert.match(style, /\.timeline-dot\s*\{[^}]*border:\s*4rpx solid var\(--surface\)/s,
+    '时间线圆点应贴合卡片底色');
+});
+
 let passed = 0;
 for (const { name, fn } of tests) {
   try {
