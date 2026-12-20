@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app';
 import FloatingAi from '@/components/FloatingAi.vue';
-import SectionHeader from '@/components/SectionHeader.vue';
 import { blogProject } from '@/data/site';
 import { applyNativeTheme, useTheme } from '@/stores/theme';
 
@@ -27,12 +26,12 @@ onShow(() => {
       <text class="page-title serif">项目</text>
       <text class="page-subtitle">做过的、以及正在做的</text>
 
-      <view class="project" hover-class="pressed" @tap="openProject">
-        <SectionHeader :title="blogProject.title" />
+      <view class="project" hover-class="card-pressed" @tap="openProject">
         <text class="project-meta">{{ blogProject.meta }}</text>
+        <text class="project-title serif">{{ blogProject.title }}</text>
         <text class="project-desc">{{ blogProject.description }}</text>
         <view class="tag-wrap">
-          <text v-for="tech in blogProject.stack" :key="tech" class="rect-tag">{{ tech }}</text>
+          <text v-for="tech in blogProject.stack" :key="tech" class="tech-chip">{{ tech }}</text>
         </view>
         <text class="project-more">看细节 →</text>
       </view>
@@ -43,7 +42,7 @@ onShow(() => {
 
 <style scoped>
 .projects-page {
-  padding: 48rpx 40rpx 80rpx;
+  padding: 40rpx 32rpx 80rpx;
 }
 
 .page-title {
@@ -59,29 +58,51 @@ onShow(() => {
   margin-top: 12rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }
 
 .project {
-  margin-top: 16rpx;
+  margin-top: 36rpx;
+  padding: 40rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.card-pressed {
+  opacity: 0.82;
 }
 
 .project-meta {
-  display: block;
+  display: inline-block;
+  align-self: flex-start;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background-color: var(--tag-bg);
+  color: var(--tag-ink);
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
-  color: var(--accent);
+}
+
+.project-title {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 44rpx;
+  font-weight: 700;
+  line-height: 55rpx;
+  color: var(--ink);
 }
 
 .project-desc {
   display: block;
   margin-top: 20rpx;
   font-size: 28rpx;
-  line-height: 1.7;
+  line-height: 48rpx;
   color: var(--ink);
 }
 
@@ -89,30 +110,29 @@ onShow(() => {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 12rpx;
-  margin-top: 20rpx;
+  gap: 16rpx;
+  margin-top: 24rpx;
 }
 
-.rect-tag {
+.tech-chip {
   display: inline-block;
-  padding: 6rpx 16rpx;
-  border: 2rpx solid var(--rule);
-  border-radius: 0;
-  background-color: var(--paper-alt);
-  color: var(--muted);
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  background-color: var(--tag-bg);
+  color: var(--tag-ink);
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
 }
 
 .project-more {
   display: block;
-  margin-top: 24rpx;
+  margin-top: 28rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
-  color: var(--accent);
+  color: var(--accent-warm);
 }
 </style>

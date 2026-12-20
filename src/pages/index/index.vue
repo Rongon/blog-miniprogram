@@ -58,41 +58,44 @@ onShow(() => {
   <view :class="['page', 'page-tab', themeClass]">
     <view class="home">
       <view class="hero">
-        <text class="hero-title serif">{{ site.heroTitle }}</text>
-        <text class="hero-subtitle">{{ site.heroSubtitle }}</text>
+        <view class="hero-text">
+          <text class="hero-title serif">{{ site.heroTitle }}</text>
+          <text class="hero-subtitle">{{ site.heroSubtitle }}</text>
+        </view>
+        <view class="hero-media">
+          <image class="hero-image" :src="site.heroImage" mode="aspectFill" />
+        </view>
+        <text class="hero-caption">{{ site.heroCaption }}</text>
       </view>
-      <image class="hero-image" :src="site.heroImage" mode="aspectFill" />
-      <text class="hero-caption">{{ site.heroCaption }}</text>
 
-      <view class="section-pad recent-section">
+      <view class="recent-section">
         <SectionHeader title="最近写的" trailing="全部文章 →" @trailing="goArticles" />
-      </view>
-      <view v-for="(post, index) in recentPosts" :key="post.slug" class="row-pad">
-        <ArticleCard :post="post" />
-        <view v-if="index < recentPosts.length - 1" class="rule"></view>
-      </view>
-
-      <view class="section-gap section-pad">
-        <SectionHeader title="做过的项目" trailing="全部项目 →" @trailing="goProjects" />
-      </view>
-      <view class="row-pad">
-        <view class="project" hover-class="pressed" @tap="openProject">
-          <text class="label accent-text">{{ blogProject.meta }}</text>
-          <text class="project-title serif">{{ blogProject.title }}</text>
-          <text class="project-desc">{{ blogProject.description }}</text>
-          <view class="tag-wrap">
-            <text v-for="tech in blogProject.stack" :key="tech" class="rect-tag">{{ tech }}</text>
-          </view>
-          <text class="label accent-text project-more">看细节 →</text>
+        <view class="article-list">
+          <ArticleCard v-for="post in recentPosts" :key="post.slug" :post="post" />
         </view>
       </view>
 
-      <view class="section-gap-l section-pad">
-        <SectionHeader title="风景图片" />
+      <view class="section-gap">
+        <SectionHeader title="做过的项目" trailing="全部项目 →" @trailing="goProjects" />
+        <view class="project" hover-class="card-pressed" @tap="openProject">
+          <text class="project-meta">{{ blogProject.meta }}</text>
+          <text class="project-title serif">{{ blogProject.title }}</text>
+          <text class="project-desc">{{ blogProject.description }}</text>
+          <view class="tag-wrap">
+            <text v-for="tech in blogProject.stack" :key="tech" class="tech-chip">{{ tech }}</text>
+          </view>
+          <text class="project-more">看细节 →</text>
+        </view>
       </view>
-      <view class="row-pad gallery-grid">
-        <view v-for="(photo, index) in gallery" :key="photo.src" class="gallery-cell" @tap="previewPhoto(index)">
-          <image class="gallery-image" :src="photo.src" mode="aspectFill" lazy-load />
+
+      <view class="section-gap">
+        <SectionHeader title="风景图片" />
+        <view class="gallery-card">
+          <view class="gallery-grid">
+            <view v-for="(photo, index) in gallery" :key="photo.src" class="gallery-cell" @tap="previewPhoto(index)">
+              <image class="gallery-image" :src="photo.src" mode="aspectFill" lazy-load />
+            </view>
+          </view>
         </view>
       </view>
     </view>
@@ -102,11 +105,20 @@ onShow(() => {
 
 <style scoped>
 .home {
-  padding-bottom: 80rpx;
+  padding: 28rpx 32rpx 80rpx;
 }
 
 .hero {
-  padding: 56rpx 40rpx 0;
+  padding-bottom: 4rpx;
+  overflow: hidden;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.hero-text {
+  padding: 44rpx 40rpx 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -128,77 +140,85 @@ onShow(() => {
   color: var(--muted);
 }
 
+.hero-media {
+  position: relative;
+  margin: 32rpx 28rpx 0;
+  aspect-ratio: 1.9;
+  overflow: hidden;
+  border-radius: 32rpx;
+  background-color: var(--paper-alt);
+}
+
 .hero-image {
   display: block;
   width: 100%;
-  height: 375rpx;
-  margin-top: 40rpx;
-  background-color: var(--paper-alt);
+  height: 100%;
 }
 
 .hero-caption {
   display: block;
-  padding: 16rpx 40rpx 0;
+  padding: 20rpx 40rpx 28rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }
 
-.row-pad {
-  padding-left: 40rpx;
-  padding-right: 40rpx;
-}
-
-.section-pad {
-  padding-left: 40rpx;
-  padding-right: 40rpx;
-}
-
 .recent-section {
-  margin-top: 16rpx;
+  margin-top: 44rpx;
+}
+
+.article-list {
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+  margin-top: 12rpx;
 }
 
 .section-gap {
-  margin-top: 32rpx;
-}
-
-.section-gap-l {
-  margin-top: 48rpx;
-}
-
-.label {
-  display: block;
-  font-size: 22rpx;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: 2.4rpx;
-}
-
-.accent-text {
-  color: var(--accent);
+  margin-top: 44rpx;
 }
 
 .project {
-  padding: 32rpx 0;
-  border-top: 2rpx solid var(--rule);
+  margin-top: 20rpx;
+  padding: 40rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.card-pressed {
+  opacity: 0.82;
+}
+
+.project-meta {
+  display: inline-block;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background-color: var(--tag-bg);
+  color: var(--tag-ink);
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 0.6rpx;
 }
 
 .project-title {
   display: block;
-  margin-top: 12rpx;
+  margin-top: 20rpx;
   font-size: 44rpx;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 55rpx;
   color: var(--ink);
 }
 
 .project-desc {
   display: block;
   margin-top: 16rpx;
-  font-size: 24rpx;
-  line-height: 1.6;
+  font-size: 28rpx;
+  line-height: 46rpx;
   color: var(--muted);
 }
 
@@ -206,39 +226,53 @@ onShow(() => {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  column-gap: 12rpx;
-  row-gap: 12rpx;
-  margin-top: 20rpx;
+  gap: 16rpx;
+  margin-top: 24rpx;
 }
 
-.rect-tag {
+.tech-chip {
   display: inline-block;
-  padding: 6rpx 16rpx;
-  border: 2rpx solid var(--rule);
-  border-radius: 0;
-  background-color: var(--paper-alt);
-  color: var(--muted);
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  background-color: var(--tag-bg);
+  color: var(--tag-ink);
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
 }
 
 .project-more {
-  margin-top: 20rpx;
+  display: block;
+  margin-top: 28rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--accent-warm);
+}
+
+.gallery-card {
+  margin-top: 12rpx;
+  padding: 24rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
 }
 
 .gallery-grid {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 12rpx;
+  gap: 16rpx;
 }
 
 .gallery-cell {
-  width: calc((100% - 24rpx) / 3);
+  width: calc((100% - 32rpx) / 3);
   aspect-ratio: 1 / 1;
   overflow: hidden;
+  border-radius: 28rpx;
   background-color: var(--paper-alt);
 }
 

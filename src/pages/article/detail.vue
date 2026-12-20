@@ -394,31 +394,36 @@ onShareAppMessage(() => {
 <template>
   <view :class="['page', themeClass]">
     <AppNavBar title="文章" />
-    <view v-if="!ready" class="fd-center">
+    <view v-if="!ready" class="fd-center fd-loading">
       <view class="fd-spinner"></view>
     </view>
     <view v-else-if="!post" class="fd-center">
       <view class="fd-missing-state">
-        <view class="fd-missing-icon">!</view>
         <text class="fd-missing-text">内容不存在或已被删除</text>
         <button class="outlined-button fd-retry-btn" hover-class="pressed" @tap="ready = true">重试</button>
       </view>
     </view>
 
     <view v-else class="fd-article">
-      <image v-if="post.cover" class="fd-cover" :src="post.cover" mode="aspectFill" />
+      <view class="detail-card head-card">
+        <view class="detail-cover-wrap">
+          <image v-if="post.cover" class="fd-cover" :src="post.cover" mode="aspectFill" />
+        </view>
+        <view class="detail-head-body">
+          <text class="fd-meta">{{ post.category }} · {{ formatDate(post.date) }} · {{ post.readingMinutes }} 分钟</text>
+          <text class="fd-title serif">{{ post.title }}</text>
+          <text class="fd-summary">{{ post.summary }}</text>
+          <text v-if="tagLine" class="fd-tags">{{ tagLine }}</text>
+        </view>
+      </view>
 
-      <view class="fd-content">
-        <text class="fd-meta">{{ post.category }} · {{ formatDate(post.date) }} · {{ post.readingMinutes }} 分钟</text>
-        <text class="fd-title serif">{{ post.title }}</text>
-        <text class="fd-summary">{{ post.summary }}</text>
-        <text v-if="tagLine" class="fd-tags">{{ tagLine }}</text>
-        <view class="fd-rule-thick"></view>
+      <view class="detail-card article-card">
         <view class="fd-body">
           <MarkdownView :markdown="post.body" :selectable="true" />
         </view>
-        <view class="fd-rule"></view>
+      </view>
 
+      <view class="detail-card comments-card">
         <view id="comments" class="fd-comments">
           <view class="fd-comment-heading-row">
             <text class="fd-comment-heading serif">评论</text>
@@ -466,7 +471,7 @@ onShareAppMessage(() => {
             </view>
           </template>
 
-          <template v-else>
+          <view v-else class="fd-login-box">
             <text class="fd-login-note">评论需要先登录。</text>
             <view class="fd-login-row">
               <button
@@ -477,13 +482,12 @@ onShareAppMessage(() => {
               >{{ loggingIn || authState.busy ? '正在登录…' : '用微信登录' }}</button>
             </view>
             <text v-if="loginError" class="fd-error-text">{{ loginError }}</text>
-          </template>
+          </view>
 
           <view v-if="commentsLoading && !commentsLoaded" class="fd-comments-state">
             <text class="fd-muted-text">加载中…</text>
           </view>
           <view v-else-if="commentsError" class="fd-comments-state fd-comments-error">
-            <view class="fd-missing-icon fd-missing-icon-small">!</view>
             <text class="fd-muted-text">{{ commentsError }}</text>
             <view class="fd-retry-row">
               <button class="outlined-button fd-retry-btn" hover-class="pressed" @tap="loadComments">重试</button>
@@ -1447,6 +1451,433 @@ onShareAppMessage(() => {
   font-size: 24rpx;
   line-height: 1.5;
   color: var(--muted);
+  word-break: break-word;
+}
+</style>
+
+<style scoped>
+/* 文章详情与评论：React Native 端卡片式布局 */
+.detail-card {
+  padding: 36rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.fd-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 80rpx 32rpx;
+  box-sizing: border-box;
+}
+
+.fd-loading {
+  min-height: 600rpx;
+  padding-top: 0;
+}
+
+.fd-missing-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 72rpx 36rpx;
+  box-sizing: border-box;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+  text-align: center;
+}
+
+.fd-missing-text {
+  display: block;
+  font-size: 28rpx;
+  line-height: 1.7;
+  color: var(--muted);
+  text-align: center;
+}
+
+.fd-retry-btn {
+  margin-top: 24rpx;
+}
+
+.fd-article {
+  padding: 8rpx 32rpx 96rpx;
+}
+
+.head-card {
+  margin-top: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.detail-cover-wrap {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-top-left-radius: 42rpx;
+  border-top-right-radius: 42rpx;
+  background-color: var(--paper-alt);
+}
+
+.fd-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.detail-head-body {
+  padding: 36rpx 40rpx 40rpx;
+}
+
+.fd-meta {
+  display: block;
+  margin: 0;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 0.6rpx;
+  color: var(--accent-warm);
+}
+
+.fd-title {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 72rpx;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.fd-summary {
+  display: block;
+  margin-top: 24rpx;
+  font-size: 28rpx;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.fd-tags {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.article-card {
+  margin-top: 28rpx;
+  padding: 36rpx;
+}
+
+.fd-body {
+  margin: 0;
+  padding: 0;
+}
+
+.comments-card {
+  margin-top: 28rpx;
+  padding: 36rpx;
+}
+
+.fd-comments {
+  margin: 0;
+  padding: 0;
+}
+
+.fd-comment-heading-row {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+}
+
+.fd-comment-heading {
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 48rpx;
+  color: var(--ink);
+}
+
+.fd-comment-count {
+  margin-left: 16rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-comment-as {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-comment-as-name {
+  font-weight: 700;
+}
+
+.fd-recover {
+  margin-top: 16rpx;
+  padding: 28rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 32rpx;
+  background-color: var(--card-soft);
+}
+
+.fd-recover-title {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 40rpx;
+  color: var(--ink);
+}
+
+.fd-recover-preview {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 38rpx;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.fd-recover-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 16rpx;
+}
+
+.fd-recover-btn {
+  margin: 0 16rpx 12rpx 0;
+}
+
+.fd-field {
+  min-height: 208rpx;
+  margin-top: 16rpx;
+  padding: 24rpx 28rpx;
+  box-sizing: border-box;
+  border: 2rpx solid var(--card-border);
+  border-radius: 32rpx;
+  background-color: var(--card-soft);
+}
+
+.fd-field-over {
+  border-color: var(--danger);
+}
+
+.fd-textarea {
+  display: block;
+  width: 100%;
+  min-height: 154rpx;
+  padding: 0;
+  margin: 0;
+  font-size: 28rpx;
+  line-height: 44rpx;
+  color: var(--ink);
+}
+
+.fd-placeholder {
+  color: var(--muted);
+}
+
+.fd-field-foot {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-top: 8rpx;
+}
+
+.fd-field-error {
+  flex: 1;
+  margin-right: 16rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--danger);
+}
+
+.fd-counter {
+  margin-left: auto;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-counter-over {
+  color: var(--danger);
+}
+
+.fd-submit-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  margin-top: 8rpx;
+}
+
+.fd-submit {
+  margin: 0;
+}
+
+.fd-disabled {
+  opacity: 0.45;
+}
+
+.fd-login-box {
+  margin-top: 24rpx;
+  padding: 28rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 32rpx;
+  background-color: var(--card-soft);
+}
+
+.fd-login-note {
+  display: block;
+  margin: 0;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-login-row {
+  display: flex;
+  flex-direction: row;
+  margin: 20rpx 0 0;
+}
+
+.fd-login-btn {
+  margin: 0;
+}
+
+.fd-error-text {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--danger);
+}
+
+.fd-comments-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 36rpx;
+  padding: 0;
+  font-size: 22rpx;
+  line-height: 32rpx;
+  color: var(--muted);
+}
+
+.fd-muted-text {
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-retry-row {
+  display: flex;
+  flex-direction: row;
+  margin-top: 12rpx;
+}
+
+.fd-comment-list {
+  margin-top: 36rpx;
+}
+
+.fd-comment-item {
+  margin-bottom: 20rpx;
+  padding: 28rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 32rpx;
+  background-color: var(--card-soft);
+}
+
+.fd-comment-item:last-child {
+  margin-bottom: 0;
+}
+
+.fd-comment-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.fd-comment-author {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--accent-warm);
+}
+
+.fd-comment-dot {
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  color: var(--muted);
+}
+
+.fd-comment-time {
+  margin-left: 6rpx;
+  white-space: nowrap;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--muted);
+}
+
+.fd-comment-grow {
+  flex: 1;
+}
+
+.fd-comment-delete {
+  margin-left: auto;
+  padding: 8rpx 0 8rpx 24rpx;
+  white-space: nowrap;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+  letter-spacing: 2.4rpx;
+  color: var(--accent-warm);
+}
+
+.fd-comment-delete-busy {
+  opacity: 0.55;
+}
+
+.fd-comment-body {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  line-height: 40rpx;
+  color: var(--ink);
   word-break: break-word;
 }
 </style>

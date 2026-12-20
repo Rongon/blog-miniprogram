@@ -19,39 +19,50 @@ function open(): void {
 
 <template>
   <view class="article-card" hover-class="article-hover" @tap="open">
-    <view class="article-row">
-      <view class="article-main">
-        <view class="article-meta">
-          <text class="article-category">{{ post.category }}</text>
-          <text class="article-date">{{ meta }}</text>
-        </view>
-        <text class="article-title serif">{{ post.title }}</text>
-        <text class="article-summary">{{ post.summary }}</text>
-        <text v-if="tags" class="article-tags">{{ tags }}</text>
+    <view v-if="post.cover" class="article-cover-wrap">
+      <image class="article-cover" :src="post.cover" mode="aspectFill" lazy-load />
+    </view>
+    <view class="article-body">
+      <view class="article-meta">
+        <text class="article-category">{{ post.category }}</text>
+        <text class="article-date">{{ meta }}</text>
       </view>
-      <image v-if="post.cover" class="article-thumb" :src="post.cover" mode="aspectFill" lazy-load />
+      <text class="article-title serif">{{ post.title }}</text>
+      <text class="article-summary">{{ post.summary }}</text>
+      <text v-if="tags" class="article-tags">{{ tags }}</text>
     </view>
   </view>
 </template>
 
 <style scoped>
 .article-card {
-  padding: 32rpx 0;
+  overflow: hidden;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
 }
 
 .article-hover {
-  opacity: 0.72;
+  opacity: 0.82;
 }
 
-.article-row {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
+.article-cover-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.9;
+  overflow: hidden;
+  background-color: var(--paper-alt);
 }
 
-.article-main {
-  flex: 1;
-  min-width: 0;
+.article-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.article-body {
+  padding: 32rpx 36rpx 36rpx;
 }
 
 .article-meta {
@@ -63,45 +74,49 @@ function open(): void {
 
 .article-category {
   flex-shrink: 0;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background-color: var(--tag-bg);
+  color: var(--tag-ink);
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: 2.4rpx;
-  color: var(--accent);
+  line-height: 32rpx;
+  letter-spacing: 0.8rpx;
 }
 
 .article-date {
-  margin-left: 16rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin-left: auto;
+  padding-left: 20rpx;
+  flex-shrink: 0;
   white-space: nowrap;
+  text-align: right;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }
 
 .article-title {
   display: -webkit-box;
-  margin-top: 12rpx;
+  margin-top: 20rpx;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   text-overflow: clip;
-  font-size: 44rpx;
+  font-size: 42rpx;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 56rpx;
   color: var(--ink);
 }
 
 .article-summary {
   display: -webkit-box;
-  margin-top: 12rpx;
+  margin-top: 16rpx;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  font-size: 24rpx;
+  font-size: 27rpx;
   line-height: 1.6;
   letter-spacing: 0.8rpx;
   color: var(--muted);
@@ -109,23 +124,14 @@ function open(): void {
 
 .article-tags {
   display: block;
-  margin-top: 16rpx;
+  margin-top: 24rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: 2.4rpx;
+  line-height: 32rpx;
+  letter-spacing: 0.4rpx;
   color: var(--muted);
-}
-
-.article-thumb {
-  flex-shrink: 0;
-  width: 240rpx;
-  height: 160rpx;
-  margin-left: 24rpx;
-  border-radius: 0;
-  background-color: var(--paper-alt);
 }
 </style>

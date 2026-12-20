@@ -189,20 +189,14 @@ onUnmounted(() => {
           <text v-if="hasFilter" class="result-reset" hover-class="pressed" @tap="resetFilters">清除全部筛选</text>
         </view>
 
-        <template v-if="pagedPosts.length">
-          <template v-for="(post, index) in pagedPosts" :key="post.slug">
-            <view v-if="index > 0" class="rule"></view>
-            <ArticleCard :post="post" />
-          </template>
-        </template>
+        <view v-if="pagedPosts.length" class="card-list">
+          <ArticleCard v-for="post in pagedPosts" :key="post.slug" :post="post" />
+        </view>
         <view v-else class="empty-state">
           <text class="empty-text">没有匹配的文章。试试 清除全部筛选。</text>
         </view>
 
-        <template v-if="pageCount > 1">
-          <view class="page-gap-top"></view>
-          <view class="rule"></view>
-          <view class="page-gap-rule"></view>
+        <view v-if="pageCount > 1" class="pagination-card">
           <view class="pagination">
             <view
               class="page-arrow page-arrow-left"
@@ -234,7 +228,7 @@ onUnmounted(() => {
               <view class="chevron chevron-right"></view>
             </view>
           </view>
-        </template>
+        </view>
       </view>
     </view>
     <FloatingAi id="global-ai-fab" tab />
@@ -247,7 +241,7 @@ onUnmounted(() => {
 }
 
 .heading {
-  padding: 36rpx 40rpx 0;
+  padding: 36rpx 32rpx 0;
 }
 
 .site-title {
@@ -263,7 +257,7 @@ onUnmounted(() => {
   margin-top: 8rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }
@@ -272,25 +266,25 @@ onUnmounted(() => {
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin-top: 24rpx;
-  min-height: 88rpx;
-  padding: 0 24rpx;
-  border-radius: 4rpx;
-  background-color: var(--paper-alt);
-  border: 2rpx solid var(--rule);
+  margin-top: 28rpx;
+  min-height: 96rpx;
+  padding: 0 28rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 32rpx;
+  background-color: var(--card);
 }
 
 .search-field-focused {
-  border-color: var(--accent);
+  border-color: var(--accent-warm);
   border-width: 3rpx;
 }
 
 .search-icon {
   position: relative;
   flex-shrink: 0;
-  width: 34rpx;
-  height: 34rpx;
-  margin-right: 12rpx;
+  width: 36rpx;
+  height: 36rpx;
+  margin-right: 16rpx;
   color: var(--muted);
 }
 
@@ -298,8 +292,8 @@ onUnmounted(() => {
   position: absolute;
   left: 2rpx;
   top: 2rpx;
-  width: 22rpx;
-  height: 22rpx;
+  width: 24rpx;
+  height: 24rpx;
   border: 3rpx solid currentColor;
   border-radius: 50%;
 }
@@ -308,7 +302,7 @@ onUnmounted(() => {
   position: absolute;
   right: 3rpx;
   bottom: 4rpx;
-  width: 14rpx;
+  width: 15rpx;
   height: 3rpx;
   background-color: currentColor;
   transform: rotate(45deg);
@@ -318,22 +312,27 @@ onUnmounted(() => {
 .search-input {
   flex: 1;
   min-width: 0;
-  height: 86rpx;
-  padding: 0;
+  height: 92rpx;
+  padding: 0 16rpx;
   color: var(--ink);
-  font-size: 32rpx;
-  line-height: 86rpx;
+  font-size: 30rpx;
+  line-height: 92rpx;
 }
 
 .search-placeholder {
   color: var(--muted);
-  font-size: 26rpx;
+  font-size: 30rpx;
 }
 
 .search-clear {
   flex-shrink: 0;
-  padding: 12rpx 0 12rpx 18rpx;
-  font-size: 34rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  padding: 0;
+  font-size: 36rpx;
   line-height: 1;
   color: var(--muted);
 }
@@ -343,22 +342,22 @@ onUnmounted(() => {
   flex-direction: row;
   flex-wrap: wrap;
   gap: 16rpx;
-  padding: 20rpx 40rpx 0;
+  padding: 24rpx 32rpx 0;
 }
 
 .filter-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 64rpx;
-  padding: 0 24rpx;
+  min-height: 68rpx;
+  padding: 0 28rpx;
+  border: 2rpx solid var(--card-border);
   border-radius: 999rpx;
-  border: 2rpx solid var(--rule);
-  background-color: var(--paper-alt);
+  background-color: var(--card);
   color: var(--ink);
-  font-size: 24rpx;
+  font-size: 25rpx;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 34rpx;
   white-space: nowrap;
 }
 
@@ -373,12 +372,12 @@ onUnmounted(() => {
 }
 
 .tag-scroll-wrap {
-  margin-top: 16rpx;
+  margin-top: 20rpx;
 }
 
 .tag-scroll {
   width: 100%;
-  height: 68rpx;
+  height: 64rpx;
   white-space: nowrap;
 }
 
@@ -386,8 +385,8 @@ onUnmounted(() => {
   display: inline-flex;
   flex-direction: row;
   align-items: center;
-  height: 68rpx;
-  padding: 0 40rpx;
+  height: 64rpx;
+  padding: 0 32rpx;
   gap: 16rpx;
 }
 
@@ -395,25 +394,23 @@ onUnmounted(() => {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  padding: 6rpx 22rpx;
+  padding: 12rpx 24rpx;
   border-radius: 999rpx;
-  border: 2rpx solid var(--rule);
-  background-color: var(--paper-alt);
-  color: var(--muted);
+  background-color: var(--tag-bg);
+  color: var(--tag-ink);
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
 }
 
 .tag-chip-active {
   background-color: var(--ink);
-  border-color: var(--ink);
   color: var(--paper);
 }
 
 .result-list {
-  padding: 24rpx 40rpx 0;
+  padding: 20rpx 32rpx 56rpx;
 }
 
 .result-head {
@@ -422,28 +419,41 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   min-height: 64rpx;
+  padding: 0 4rpx;
 }
 
 .result-count {
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }
 
 .result-reset {
   padding: 8rpx 0 8rpx 24rpx;
-  color: var(--accent);
-  font-size: 28rpx;
-  font-weight: 500;
-  line-height: 1.4;
+  color: var(--accent-warm);
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 32rpx;
+}
+
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+  margin-top: 8rpx;
 }
 
 .empty-state {
   display: flex;
   justify-content: center;
-  padding: 96rpx 64rpx;
+  margin-top: 8rpx;
+  padding: 72rpx 36rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
 }
 
 .empty-text {
@@ -454,12 +464,13 @@ onUnmounted(() => {
   text-align: center;
 }
 
-.page-gap-top {
-  height: 40rpx;
-}
-
-.page-gap-rule {
-  height: 16rpx;
+.pagination-card {
+  margin-top: 32rpx;
+  padding: 12rpx 0;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
 }
 
 .pagination {
@@ -470,8 +481,8 @@ onUnmounted(() => {
 }
 
 .page-arrow {
-  width: 96rpx;
-  height: 96rpx;
+  width: 88rpx;
+  height: 88rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -482,8 +493,8 @@ onUnmounted(() => {
 }
 
 .chevron {
-  width: 20rpx;
-  height: 20rpx;
+  width: 24rpx;
+  height: 24rpx;
   border-left: 3rpx solid var(--ink);
   border-bottom: 3rpx solid var(--ink);
 }
@@ -497,10 +508,10 @@ onUnmounted(() => {
 }
 
 .page-number {
-  width: 60rpx;
-  height: 60rpx;
-  margin: 0 4rpx;
-  border-radius: 6rpx;
+  width: 68rpx;
+  height: 68rpx;
+  margin: 0 6rpx;
+  border-radius: 24rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -513,8 +524,8 @@ onUnmounted(() => {
 .page-number-text {
   font-size: 22rpx;
   font-weight: 600;
-  letter-spacing: 2rpx;
-  line-height: 1.45;
+  letter-spacing: 2.4rpx;
+  line-height: 32rpx;
   color: var(--ink);
 }
 

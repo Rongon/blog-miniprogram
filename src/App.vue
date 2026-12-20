@@ -18,7 +18,7 @@ onShow(() => {
 </script>
 
 <style>
-/* 与 Flutter 端 themes.dart 的 BlogColors 对齐：纸色底、墨色字、一条细线，不要渐变和阴影。 */
+/* 页面底色与文章/AI 正文沿用现有主题；内容卡片和控件对齐 React Native 端的圆角卡片体系。 */
 .theme-light {
   --paper: #f6f2e9;
   --paper-alt: #ede8dc;
@@ -27,6 +27,13 @@ onShow(() => {
   --rule: #d5cebe;
   --accent: #1f3a5f;
   --danger: #b3261e;
+  --card: #fffdf8;
+  --card-soft: #f7f1e7;
+  --card-border: #e7ddcc;
+  --accent-warm: #9e4a30;
+  --tag-bg: #e8eef4;
+  --tag-ink: #2c4a62;
+  --card-shadow: 0 10rpx 28rpx rgba(74, 52, 32, 0.08);
   --bg: var(--paper);
   --bg-elev: var(--paper-alt);
   --surface: var(--paper);
@@ -59,6 +66,13 @@ onShow(() => {
   --rule: #34353d;
   --accent: #9db9da;
   --danger: #f2b8b5;
+  --card: #22232b;
+  --card-soft: #1b1c22;
+  --card-border: #343640;
+  --accent-warm: #e6a886;
+  --tag-bg: #26323e;
+  --tag-ink: #b7cee2;
+  --card-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.28);
   --bg: var(--paper);
   --bg-elev: var(--paper-alt);
   --surface: var(--paper);
@@ -178,12 +192,12 @@ view, text, scroll-view, input, textarea, button, image {
   justify-content: center;
   width: auto;
   margin: 0;
-  padding: 0 28rpx;
-  height: 78rpx;
-  border: 2rpx solid var(--rule);
+  padding: 0 44rpx;
+  height: 88rpx;
+  border: 2rpx solid var(--card-border);
   border-radius: 999rpx;
-  background-color: transparent;
-  color: var(--ink);
+  background-color: var(--card);
+  color: var(--accent-warm);
   font-size: 28rpx;
   font-weight: 500;
   line-height: 1.2;
@@ -195,11 +209,11 @@ view, text, scroll-view, input, textarea, button, image {
   justify-content: center;
   width: auto;
   margin: 0;
-  padding: 0 28rpx;
-  height: 78rpx;
-  border: none;
+  padding: 0 44rpx;
+  height: 88rpx;
+  border: 2rpx solid var(--ink);
   border-radius: 999rpx;
-  background-color: var(--accent);
+  background-color: var(--ink);
   color: var(--paper);
   font-size: 28rpx;
   font-weight: 500;

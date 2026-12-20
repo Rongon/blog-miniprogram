@@ -27,8 +27,9 @@ onShow(() => {
         </view>
       </view>
 
-      <view class="rule foot-rule"></view>
-      <text class="foot-label">联系方式与简历不上线，需要时我可以直接发。</text>
+      <view class="foot-card">
+        <text class="foot-label">联系方式与简历不上线，需要时我可以直接发。</text>
+      </view>
     </view>
     <FloatingAi id="global-ai-fab" tab />
   </view>
@@ -36,7 +37,7 @@ onShow(() => {
 
 <style scoped>
 .about-page {
-  padding: 48rpx 40rpx 80rpx;
+  padding: 40rpx 32rpx 80rpx;
 }
 
 .page-title {
@@ -52,9 +53,18 @@ onShow(() => {
   margin-top: 12rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
   color: var(--muted);
+}
+
+.about-section {
+  margin-top: 28rpx;
+  padding: 36rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
 }
 
 .about-paragraph {
@@ -69,34 +79,39 @@ onShow(() => {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  margin-bottom: 14rpx;
+  margin-bottom: 16rpx;
 }
 
 .bullet-mark {
   flex-shrink: 0;
-  width: 8rpx;
-  height: 8rpx;
-  margin: 19rpx 16rpx 0 0;
-  background-color: var(--muted);
+  width: 10rpx;
+  height: 10rpx;
+  margin: 18rpx 20rpx 0 0;
+  border-radius: 6rpx;
+  background-color: var(--accent-warm);
 }
 
 .bullet-text {
   flex: 1;
   font-size: 28rpx;
-  line-height: 1.6;
+  line-height: 46rpx;
   color: var(--ink);
 }
 
-.foot-rule {
-  margin-top: 24rpx;
+.foot-card {
+  margin-top: 28rpx;
+  padding: 32rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
 }
 
 .foot-label {
   display: block;
-  margin-top: 24rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 38rpx;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }

@@ -1,6 +1,6 @@
 # Rongon 博客 · 微信小程序
 
-用 **uni-app（Vue 3 + TypeScript + Vite 5）** 实现的原生微信小程序，是 [Rongon 博客](https://www.nognor.com) 的多端之一。2026-12-20 以本地 Flutter 端 `D:\FrontEnd\Program\flutter\app\lib` 为唯一界面基线，完成了严格对齐：页面结构、配色 tokens、字体层级、间距、组件形态、文案与交互均照 Flutter 版移植；只替换语言、框架与平台能力，不再保留自创的卡片、标语、按钮或页面模块。
+用 **uni-app（Vue 3 + TypeScript + Vite 5）** 实现的原生微信小程序，是 [Rongon 博客](https://www.nognor.com) 的多端之一。2026-12-20 按用户指定，以本机 React Native 端的**卡片式展示**作为界面基线完成改版；只调整展示层与对应回归测试，文章正文、分类标签、评论区、登录/昵称、搜索筛选、AI 问答等业务文案与逻辑沿用现有实现，不新增宣传语、模块或自创内容。
 
 - 小程序 AppID：`wx58a6562315d85284`
 - 生产 API：`https://www.nognor.com`
@@ -23,57 +23,55 @@ pnpm dev:mp-weixin
 - 本地联调可在构建前设 `VITE_API_BASE`；默认 `https://www.nognor.com`。
 - 仓库 `project.config.json` 的 `urlCheck:false` 只适用于开发者工具联调；真机需在微信公众平台把 `https://www.nognor.com` 加入 request 合法域名。本仓库无法核实公众平台配置。
 
-## 与 Flutter 对齐的范围（2026-12-20）
+## React Native 卡片式界面（2026-12-20）
 
-参考源：`D:\FrontEnd\Program\flutter\app\lib\`（`ui/theme.dart`、`ui/shell.dart`、`ui/widgets/`、`ui/pages/`、`content/site.dart`、`state/ai_chat_controller.dart`、`data/ai_chat_service.dart` 等）。页面文案逐项取自 Flutter 端；仅保留微信平台必须的实现差异。
+参考源：`D:\FrontEnd\Program\rn-blog\src\theme\tokens.ts`、`src/components/ui.tsx`、`src/components/post-card.tsx`、`src/components/ai-assistant-button.tsx` 及 `src/app/` 下对应页面。这里对齐的是 RN 端的卡片式信息层级、语义色、圆角、描边、轻阴影与标签样式；小程序原有功能文案不因换皮被改写。
 
 | 模块 | 当前实现 |
 | --- | --- |
-| 主题 | `src/stores/theme.ts` + `src/App.vue`：颜色 token 取自 `theme.dart`（浅色纸面 `#f6f2e9/#ede8dc`、深色 `#15161a/#1f2027`、墨色 `#1a1a1a/#e9e5da`、强调色 `#1f3a5f/#9db9da` 等）。主题三态按 Flutter 循环：跟随系统 → 浅色 → 深色 → 跟随系统；仅把系统偏好/外观设置留在本机，并同步原生导航栏、tabBar、背景色。 |
-| 导航与外壳 | `src/App.vue` 提供各页共用的外壳背景；`src/components/AppNavBar.vue` 对应 Flutter 的自绘返回/标题导航；`src/components/FloatingAi.vue` 按 `ai_assistant_button.dart` 实现全局纸色圆形 AI 悬浮按钮，除 AI 页外的 7 个页面各挂载一次，按 tab 页面/普通页面调整底部偏移；首页旧 AI 卡片已删除。原生 tabBar 为首页、文章、项目、关于、我的。 |
-| 首页 | `src/pages/index/index.vue`：站点主张、题图与 caption、最近文章（`ArticleCard` 两栏：左文右 120×80 图）、做过项目、风景九宫格；文案与顺序照 `home_page.dart`。 |
-| 文章列表 | `src/pages/articles/articles.vue`：`技术博客` 标题与英文副标、搜索、分类与标签 chips、数量、文章列表；搜索逻辑支持标题/摘要/标签；空态与清除沿用 Flutter 用语。 |
-| 文章详情 | `src/pages/article/detail.vue`：全宽封面、分类/日期/时长、标题、摘要、标签、Markdown 正文、文末评论；不再有上下篇或相关文章。评论的后端读写、乐观更新、幂等、草稿恢复与登录归属仍保留（微信登录为本平台必需）。 |
-| Markdown | `src/components/MarkdownView.vue`、`MarkdownInline.vue`：按 `article_markdown.dart` 的字体、行高、标题细线、列表、引用、表格、代码块与复制按钮、链接和内联代码样式；深浅色变量由根节点 `themeClass` 切换。解析器沿用 `src/utils/markdown.ts`，无 `v-html`、无 DOM。 |
-| 项目 | `src/pages/projects/projects.vue`、`src/pages/project/detail.vue`：照 Flutter `projects_page.dart` / `project_detail_page.dart` 的标题、说明、`做了什么` 要点、`技术栈` chips 和底部技术说明；不再保留自创项目封面大卡等。 |
-| 关于 | `src/pages/about/about.vue` + `src/data/site.ts`：照 `about_page.dart` 的纯文字小节（我在做什么 / 我平时用什么 / 经历 / 这个站是怎么做的），无自创照片墙、联系按钮、时间线卡片。 |
-| 我的与登录 | `src/pages/mine/mine.vue`：照 `mine_page.dart` 的账户区、外观、服务端、关于区排版；只把 Flutter 的 GitHub 登录替换为微信端实际需要的 `wx.login` 登录/退出，并保留站内昵称维护弹层（不读取微信头像或昵称）。未登录显示 `未登录`、`登录后可评论`、`用微信登录`；登录后显示 `已登录 · 可以评论`、`退出`。 |
-| AI 问答 | `src/pages/ai/chat.vue`、`src/stores/aiChat.ts`：以 `ai_chat_page.dart` / `ai_chat_controller.dart` 为准，自绘顶部返回 + `AI 助手`，无 tabBar、无悬浮球；按状态展示空态引导、消息、生成中、停止、错误；清空终止请求并复位。会话与 Flutter 一样**只在内存中**（provider/store 级共享），不再写入本机存储；页脚的说明和输入长度等文案照 Flutter。请求层仍为 `src/services/ai.ts`（`uni.request({enableChunked:true})` 真实流式 SSE）。 |
-| 其他 | `scripts/test-article-card.mjs`、`test-ai-fab.mjs`、`test-ai-history.mjs` 更新为上述 Flutter 对齐契约；旧的自创 UI 相关静态组件未再挂载。 |
+| 主题 | `src/stores/theme.ts` + `src/App.vue`：保留纸墨底色和原有系统/浅色/深色切换及原生导航栏同步，新增 RN 卡片语义色 `--card / --card-soft / --card-border / --accent-warm / --tag-bg / --tag-ink / --card-shadow`。浅色卡面 `#fffdf8`、边 `#e7ddcc`、暖强调 `#9e4a30`；深色卡面 `#22232b`、边 `#343640`、暖强调 `#e6a886`。 |
+| 导航与悬浮入口 | `src/components/AppNavBar.vue` 采用较小的标题、圆形返回按钮和卡片色；`src/components/FloatingAi.vue` 为 RN 的 96rpx 纸色圆形 AI 按钮（墨色描边、轻阴影、AI 字标），除问答页外的 7 个页面各挂载一次，按是否有原生 tabBar 调整底部位置。原生 tabBar 为首页、文章、项目、关于、我的。 |
+| 通用组件 | `src/components/ArticleCard.vue`：整卡上图下文，封面 1.9:1、圆角裁切；正文区分类小胶囊 + 日期时长、标题、摘要、标签行。`src/components/SectionHeader.vue`：暖色竖条 + 标题 + 右侧文字入口。 |
+| 首页 | `src/pages/index/index.vue`：白卡首屏（主张、说明、题图与图注）、最近文章卡片列表、项目卡片、风景九宫格卡；仍为原有文案、顺序与入口。 |
+| 文章列表 | `src/pages/articles/articles.vue`：技术博客标题区、搜索框、分类与标签胶囊、篇数、整卡文章列表、空态与分页；搜索和筛选逻辑未改。 |
+| 文章详情 | `src/pages/article/detail.vue`：封面信息卡（3:2 封面、分类/日期/时长、标题、摘要、标签）+ Markdown 正文卡 + 评论卡；不再有相关文章或上下篇。评论后端读写、乐观更新、幂等、草稿恢复、登录归属、删除二次确认保留。 |
+| Markdown | `src/components/MarkdownView.vue`、`MarkdownInline.vue` 及解析器沿用现有实现，文章正文未改；正文在白色/深色圆角卡内渲染，主题变量由根节点 `themeClass` 切换。 |
+| 项目 | `src/pages/projects/projects.vue`：标题 + 单张圆角项目卡（元信息胶囊、标题、介绍、技术标签、看细节）。`src/pages/project/detail.vue`：项目信息卡、做了什么/技术栈卡、底部说明卡。原文 `做了什么`、`技术栈`、说明均保留。 |
+| 关于 | `src/pages/about/about.vue` + `src/data/site.ts`：在原有“我在做什么 / 我平时用什么 / 经历 / 这个站是怎么做的”等原文基础上，每节改为 SectionHeader + 独立圆角卡，底部说明单独成卡；没有新增照片、时间线或联系模块，也没有恢复更早的自创版内容。 |
+| 我的与登录 | `src/pages/mine/mine.vue`：RN 式账号卡（头像字标、昵称、状态、微信登录/退出）与外观、服务端、关于这个站三组圆角卡；深浅色原有逻辑保留，仅改展示与类名。昵称编辑弹层、登录校验与状态仍生效；不读取或展示微信头像/昵称。 |
+| AI 问答 | `src/pages/ai/chat.vue`、`src/stores/aiChat.ts` 沿用 RN 式极简卡片/边框输入与没有 tabBar 的独立页面；全局 AI 入口不挂在该页。会话只存内存 store，清空会终止请求并复位；请求层为 `src/services/ai.ts` 的 `uni.request({enableChunked:true})` 流式 SSE。 |
+| 回归测试 | `scripts/test-article-card.mjs` 与 `scripts/test-ai-fab.mjs` 已改为 RN 卡片基线断言；其余逻辑测试保留，当前共 63 项全部通过。 |
 
 ## 数据与真实素材
 
 - `node scripts/extract-content.mjs` 从主仓库 `Program2026/content/posts/*.md` 提取文章到 `src/data/posts.generated.ts`；当前 **9 篇**、正文 **24,880 字符**（段落 195、表格 10、图片 23、标题 63、列表 19、代码 24）。文章正文没有被重写。
 - `scripts/prepare-assets.cjs` 整理资源；构建不依赖主仓库 `node_modules`。
-- 后端评论接口、登录接口、AI 接口与生产域名见主仓库 `Program2026/docs/wechat-miniprogram.md`。评论字段中使用 `authorId`，小程序内部映射为 `userId`；删除仅本人；昵称更新用 `PUT`。评论区的微信登录卡片是微信端接入所需，不属于额外视觉模块。
+- 后端评论接口、登录接口、AI 接口与生产域名见主仓库 `Program2026/docs/wechat-miniprogram.md`。评论字段中使用 `authorId`，小程序内部映射为 `userId`；删除仅本人；昵称更新用 `PUT`。
 
-## 最终验证（2026-12-20，Windows）
+## 本轮验证（2026-12-20，Windows）
 
 ```text
 pnpm run type-check         通过（vue-tsc --noEmit）
 pnpm test                   63/63 通过
-  test-article-card          5/5
-  test-ai-fab                5/5
-  test-ai-history            6/6   （已改为内存 store 契约）
+  test-article-card          6/6   （RN 整卡/主题/详情/关于/项目/我的/评论区回归）
+  test-ai-fab                5/5   （96rpx RN 悬浮入口、7 页挂载等）
+  test-ai-history            6/6
   test-sse                  23/23
   test-ai                   18/18
   test-markdown              6/6   （含 9 篇真实语料）
 pnpm run build:mp-weixin    通过，输出 dist/build/mp-weixin
 ```
 
-微信开发者工具（桌面模拟器）最终构建运行检查：
+微信开发者工具（桌面模拟器）在**本轮最终构建**上的核对：
 
-- 逐页核对首页、文章列表、文章详情、项目列表、项目详情、关于、我的、AI 助手：主题浅色/深色、标题、正文、按钮、页面结构和关键文案均按 Flutter 对齐版本渲染。
-- 首页搜索链路之外，文章页输入 `TypeScript` 后出现筛选结果与清除按钮，清空后恢复全部文章；详情页正文、表格、代码块、评论区块正常渲染。
-- 主题三态切换：浅色 → 深色 → 跟随系统/浅色；已确认首页、我的、文章详情、AI 空白页在深色下 root 带有 `theme-dark`，并修复了 Markdown 在深色下正文颜色被局部变量覆盖的问题。验证结束已恢复 `跟随系统`（当前系统为浅色）。
-- 真实线上 AI：在最终构建上从首页点击全局 AI 悬浮按钮进入 `pages/ai/chat`，发送消息后观察到停止按钮/等待态，最终收到真实回答（`收到`）并渲染；清空后恢复空态引导。此前同一桌面模拟器还验证了返回首页后再次进入对话仍在。会话只在内存中，不写入本机持久化存储。
-- 最终构建上重新验证了真实微信登录：点击 `用微信登录` 后显示 `已登录 · 可以评论` 与 `退出`，点击账户名可打开 `修改昵称` 弹层（当前昵称 `Rongon的小程序读者`），取消可正常关闭。尚未用本轮最终构建再次发布线上评论；评论 API、乐观发布/幂等/删除逻辑在前一轮真实构建验证通过，本轮只改了展示行为与错误兜底文案并用单测覆盖。公开评论保持既有内容，临时测试评论早前已清理。
-- 自动化脚本与仅本地检查用截图位于忽略目录 `.tmp-mp-verify/`，不属于交付物；`docs/verification/` 是早期版本的历史归档，不代表当前 Flutter 严格对齐版；本轮按用户要求不生成截图摘要或录屏。
+- 浅色下已实际加载并核对首页、文章列表、文章详情、项目列表、项目详情、关于、我的；深色下已实际加载首页、文章列表、文章详情、关于、我的。看到的是 RN 卡片式布局、圆角和语义色，文章/项目/关于原文仍在。
+- 主题切换：从“我的”切到深色时 root 为 `theme-dark`，切回“跟随系统”后在本机浅色设置下为 `theme-light`；状态验证位于 `.tmp-mp-verify/rn-final/` 下的最新核对截图（仅本地过程证据，不是交付物）。
+- 最终构建上，首页、“我的”均显示全局 AI 悬浮按钮；从首页点击可进入 `pages/ai/chat`。登录状态回显为 `Rongon的小程序读者`、`已登录 · 可以评论`，退出按钮可见。
+- 本轮换皮没有改文章数据、搜索逻辑、评论/登录/AI 请求脚本；评论、昵称编辑、真实 AI 回答等交互此前已在开发者工具验证，并仍有对应单测。本轮最终构建只复测了卡片版页面显隐、主题、登录态回显和 AI 入口跳转，没有重新逐项走完评论发布/删除、昵称保存和真实 AI 回答。
+- 临时自动化脚本和截图放在仓库外的 `.tmp-mp-verify/` 核对目录，不提交。`docs/verification/` 是更早轮次的历史归档，不代表当前 React Native 卡片版；对外不交付截图摘要或录屏，不复活旧入口/旧版式。
 
 ### 尚未验证 / 边界
 
-1. 未重新生成微信真机预览二维码、未上传体验版/正式版。此前扫码验证的预览属于旧版；当前严格对齐版仅完成开发者工具运行验收，真机安全区、字体回退、滚动手感、键盘与系统深色跟随仍需真机确认。
-2. 真实 SSE 回答已显示并观察到等待态；逐 chunk 增量渲染、停止按钮和弱网分支主要由单元测试覆盖，未逐一手工模拟。
-3. 评论原生确认弹层、剪贴板、图片预览、表格横向滚动等原生手势未在真机逐一验收。
-4. 包体体积与微信上传代码质量检查未在本轮最终复核。
-5. 文档不宣称上线或提审完成；部署、体验版、正式版为所有者侧操作。
+1. 本轮仅做桌面开发者工具验收，未用真机检查安全区、系统字体回退、滚动手感、键盘弹起与真实微信主题跟随。
+2. 文章详情样式的此前旧样式仍留在 scoped 样式块内（当前有效规则在文件末尾）；不影响本轮最终构建样式和测试，但后续可单独清理死 CSS、压缩产物体积。
+3. 微信上传体验版/正式版需要所有者侧操作；本仓库不宣称已提审或上线。公众平台合法域名也无法在本仓库验证。

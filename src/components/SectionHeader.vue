@@ -7,7 +7,6 @@ const emit = defineEmits<{ (event: 'trailing'): void }>();
   <view class="section-header">
     <view class="section-mark"></view>
     <text class="section-name">{{ title }}</text>
-    <view class="section-rule"></view>
     <text v-if="trailing" class="section-trailing" hover-class="section-link-hover" @tap="emit('trailing')">{{ trailing }}</text>
   </view>
 </template>
@@ -17,45 +16,39 @@ const emit = defineEmits<{ (event: 'trailing'): void }>();
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 24rpx 0;
+  padding: 16rpx 0;
 }
 
 .section-mark {
-  width: 6rpx;
-  height: 28rpx;
+  width: 8rpx;
+  height: 36rpx;
+  margin-right: 20rpx;
   flex-shrink: 0;
-  background-color: var(--ink);
+  border-radius: 4rpx;
+  background-color: var(--accent-warm);
 }
 
 .section-name {
-  margin-left: 16rpx;
   flex-shrink: 0;
-  font-size: 30rpx;
+  font-size: 36rpx;
   font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 1rpx;
+  line-height: 48rpx;
+  letter-spacing: 0.4rpx;
   color: var(--ink);
 }
 
-.section-rule {
-  flex: 1;
-  height: 2rpx;
-  margin-left: 24rpx;
-  background-color: var(--rule);
-}
-
 .section-trailing {
-  margin-left: 16rpx;
+  margin-left: auto;
+  padding-left: 20rpx;
   flex-shrink: 0;
-  padding: 8rpx 0;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
-  color: var(--muted);
+  color: var(--accent-warm);
 }
 
 .section-link-hover {
-  opacity: 0.6;
+  opacity: 0.7;
 }
 </style>

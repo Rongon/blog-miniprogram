@@ -1,5 +1,5 @@
 /**
- * 全局 AI 悬浮入口的静态回归检查（与 Flutter shell.dart / ai_assistant_button.dart 对齐）。
+ * 全局 AI 悬浮入口的静态回归检查（与 React Native ai-assistant-button.tsx 对齐）。
  * 运行：node scripts/test-ai-fab.mjs
  */
 import assert from 'node:assert/strict';
@@ -57,7 +57,7 @@ test('五个原生 tabBar 页面传 tab；两个普通详情页不传 tab', () =
   }
 });
 
-test('入口按 Flutter 悬浮按钮的 92rpx 纸色圆、墨色描边与轻阴影实现，并按 tab 调整位置', () => {
+test('入口按 React Native 悬浮按钮的 96rpx 纸色圆、墨色描边与轻阴影实现，并按 tab 调整位置', () => {
   const fab = read('src/components/FloatingAi.vue');
   const style = fab.slice(fab.indexOf('<style scoped>'));
   const rule = style.match(/\.ai-fab\s*\{([^}]*)\}/s)?.[1] ?? '';
@@ -65,19 +65,20 @@ test('入口按 Flutter 悬浮按钮的 92rpx 纸色圆、墨色描边与轻阴�
   assert.match(rule, /right:\s*32rpx/);
   assert.match(rule, /bottom:\s*calc\(32rpx \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(rule, /z-index:\s*40/);
-  assert.match(rule, /width:\s*92rpx/);
-  assert.match(rule, /height:\s*92rpx/);
+  assert.match(rule, /width:\s*96rpx/);
+  assert.match(rule, /height:\s*96rpx/);
   assert.match(rule, /border-radius:\s*50%/);
   assert.match(rule, /border:\s*2rpx solid var\(--ink\)/);
   assert.match(rule, /background-color:\s*var\(--paper\)/);
-  assert.match(rule, /box-shadow:\s*0 4rpx 12rpx rgba\(0, 0, 0, 0\.25\)/);
+  assert.match(rule, /box-shadow:\s*0 2rpx 4rpx rgba\(0, 0, 0, 0\.25\)/);
   assert.match(style, /\.ai-fab-tab\s*\{[^}]*bottom:\s*32rpx/s);
   assert.match(style, /\.ai-fab-pressed\s*\{[^}]*opacity:\s*0\.9/s);
   assert.match(style, /\.ai-fab-text\s*\{[^}]*font-size:\s*27rpx/s);
+  assert.match(style, /\.ai-fab-text\s*\{[^}]*line-height:\s*36rpx/s);
   assert.doesNotMatch(fab, /ai-fab-spacer|ai-fab-layer/);
 });
 
-test('首页采用 Flutter 的题图、最近文章、项目与图集；旧 AI 入口已移除', () => {
+test('首页采用 React Native 的卡片式首屏、文章、项目与图集；旧 AI 入口已移除', () => {
   const index = read(sourceOf('pages/index/index'));
   const about = read(sourceOf('pages/about/about'));
   const mine = read(sourceOf('pages/mine/mine'));

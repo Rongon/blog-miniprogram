@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-/** 全局 AI 助手悬浮入口，与 Flutter shell.dart 的 ai_assistant_button.dart 对齐。 */
+/** 全局 AI 助手悬浮入口，与 React Native 端 ai-assistant-button.tsx 对齐。 */
 const props = withDefaults(defineProps<{ tab?: boolean }>(), { tab: false });
 const opening = ref(false);
 
@@ -42,16 +42,16 @@ function openChat(): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 92rpx;
-  height: 92rpx;
-  min-width: 92rpx;
+  width: 96rpx;
+  height: 96rpx;
+  min-width: 96rpx;
   margin: 0;
   padding: 0;
   border: 2rpx solid var(--ink);
   border-radius: 50%;
   background-color: var(--paper);
   color: var(--ink);
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.25);
   line-height: 1;
   overflow: visible;
 }
@@ -69,7 +69,7 @@ function openChat(): void {
   font-family: 'STSong', 'Songti SC', 'SimSun', serif;
   font-size: 27rpx;
   font-weight: 700;
-  line-height: 1;
+  line-height: 36rpx;
   letter-spacing: 0.6rpx;
   color: inherit;
 }

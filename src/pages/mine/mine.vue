@@ -25,7 +25,7 @@ const displayName = computed(() => {
 
 const avatarInitial = computed(() => {
   if (!isLoggedIn.value) return '?';
-    const first = Array.from(displayName.value || '匿')[0];
+  const first = Array.from(displayName.value || '匿')[0];
   return first ? first.toUpperCase() : '?';
 });
 
@@ -153,54 +153,63 @@ onShow(() => {
 <template>
   <view :class="['page', 'page-tab', themeClass]">
     <view class="mine-page">
-      <text class="mine-title serif">我的</text>
+      <text class="page-title serif">我的</text>
 
-      <view class="account-row">
-        <view class="account-avatar">
-          <text class="account-avatar-text serif">{{ avatarInitial }}</text>
-        </view>
-        <view class="account-main">
-          <view class="account-name-row" @tap="isLoggedIn && openNicknameEditor()">
-            <text class="account-name">{{ isLoggedIn ? (displayName || '匿名') : '未登录' }}</text>
+      <view class="account-card">
+        <view class="account-row">
+          <view class="account-avatar">
+            <text class="account-avatar-text serif">{{ avatarInitial }}</text>
           </view>
-          <text class="account-status">{{ isLoggedIn ? '已登录 · 可以评论' : '登录后可评论' }}</text>
+          <view class="account-main">
+            <view class="account-name-row" @tap="isLoggedIn && openNicknameEditor()">
+              <text class="account-name">{{ isLoggedIn ? (displayName || '匿名') : '未登录' }}</text>
+            </view>
+            <text class="account-status">{{ isLoggedIn ? '已登录 · 可以评论' : '登录后可评论' }}</text>
+          </view>
+          <button
+            v-if="!isLoggedIn"
+            class="filled-button account-btn"
+            hover-class="pressed"
+            :loading="loggingIn || authState.busy"
+            :disabled="loggingIn || authState.busy"
+            @tap="handleLogin"
+          >用微信登录</button>
+          <button v-else class="outlined-button account-btn" hover-class="pressed" @tap="doLogout">退出</button>
         </view>
-        <button
-          v-if="!isLoggedIn"
-          class="filled-button account-btn"
-          hover-class="pressed"
-          :loading="loggingIn || authState.busy"
-          :disabled="loggingIn || authState.busy"
-          @tap="handleLogin"
-        >用微信登录</button>
-        <button v-else class="outlined-button account-btn" hover-class="pressed" @tap="doLogout">退出</button>
-      </view>
-      <text v-if="refreshError" class="error-text">{{ refreshError }}</text>
-
-      <view class="rule section-rule"></view>
-      <SectionHeader title="外观" />
-      <view class="tile" hover-class="pressed" @tap="onThemeTap">
-        <text class="tile-icon">{{ isDark ? '☾' : '☀' }}</text>
-        <view class="tile-copy">
-          <text class="tile-title">深浅色</text>
-          <text class="tile-subtitle">{{ modeLabel }}</text>
-        </view>
-        <text class="tile-chevron">›</text>
+        <text v-if="refreshError" class="error-text account-error">{{ refreshError }}</text>
       </view>
 
-      <view class="rule section-rule"></view>
-      <SectionHeader title="服务端" />
-      <view class="tile">
-        <text class="tile-icon dns-icon">▤</text>
-        <view class="tile-copy">
-          <text class="tile-title">服务端地址</text>
-          <text class="tile-subtitle">{{ API_BASE }}</text>
+      <view class="group-card">
+        <SectionHeader title="外观" />
+        <view class="tile" hover-class="pressed" @tap="onThemeTap">
+          <view class="tile-icon">
+            <text class="tile-icon-glyph">{{ isDark ? '☾' : '☀' }}</text>
+          </view>
+          <view class="tile-copy">
+            <text class="tile-title">深浅色</text>
+            <text class="tile-subtitle">{{ modeLabel }}</text>
+          </view>
+          <text class="tile-chevron">›</text>
         </view>
       </view>
 
-      <view class="rule section-rule"></view>
-      <SectionHeader title="关于这个站" />
-      <text class="about-site-text">uni-app 端与 Web 端同一份内容：文章随小程序打包，离线也能读；登录与评论走同一套 Express + PostgreSQL 接口（www.nognor.com/api）。</text>
+      <view class="group-card">
+        <SectionHeader title="服务端" />
+        <view class="tile">
+          <view class="tile-icon">
+            <text class="tile-icon-glyph dns-icon">▤</text>
+          </view>
+          <view class="tile-copy">
+            <text class="tile-title">服务端地址</text>
+            <text class="tile-subtitle">{{ API_BASE }}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="group-card about-card">
+        <SectionHeader title="关于这个站" />
+        <text class="about-site-text">uni-app 端与 Web 端同一份内容：文章随小程序打包，离线也能读；登录与评论走同一套 Express + PostgreSQL 接口（www.nognor.com/api）。</text>
+      </view>
     </view>
     <FloatingAi id="global-ai-fab" tab />
 
@@ -236,10 +245,10 @@ onShow(() => {
 
 <style scoped>
 .mine-page {
-  padding: 48rpx 40rpx 80rpx;
+  padding: 40rpx 32rpx 80rpx;
 }
 
-.mine-title {
+.page-title {
   display: block;
   font-size: 60rpx;
   font-weight: 700;
@@ -247,83 +256,100 @@ onShow(() => {
   color: var(--ink);
 }
 
+.account-card {
+  margin-top: 28rpx;
+  padding: 36rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
 .account-row {
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin-top: 32rpx;
 }
 
 .account-avatar {
   flex-shrink: 0;
   width: 96rpx;
   height: 96rpx;
-  border-radius: 50%;
-  border: 2rpx solid var(--rule);
+  border: 2rpx solid var(--card-border);
+  border-radius: 29rpx;
+  background-color: var(--paper-alt);
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--paper-alt);
 }
 
 .account-avatar-text {
-  font-size: 32rpx;
+  font-size: 40rpx;
   font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 0.3rpx;
+  line-height: 1.2;
   color: var(--ink);
 }
 
 .account-main {
   flex: 1;
   min-width: 0;
-  margin-left: 24rpx;
-  display: flex;
-  flex-direction: column;
+  margin: 0 16rpx 0 24rpx;
 }
 
 .account-name-row {
   display: flex;
-  flex-direction: row;
   align-items: center;
+  max-width: 100%;
 }
 
 .account-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 32rpx;
   font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 0.3rpx;
+  line-height: 48rpx;
   color: var(--ink);
-  word-break: break-all;
 }
 
 .account-status {
+  display: block;
   margin-top: 4rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
   color: var(--muted);
 }
 
 .account-btn {
   flex-shrink: 0;
-  margin-left: 16rpx;
-  height: 80rpx;
-  padding: 0 24rpx;
-  font-size: 28rpx;
 }
 
 .error-text {
   display: block;
-  margin-top: 16rpx;
   font-size: 24rpx;
   line-height: 1.6;
   color: var(--danger);
 }
 
-.section-rule {
-  margin-top: 0;
+.account-error {
+  margin-top: 20rpx;
+}
+
+.group-card {
+  margin-top: 28rpx;
+  padding: 36rpx 36rpx 24rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 44rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.about-card {
+  padding-bottom: 36rpx;
 }
 
 .tile {
@@ -331,60 +357,61 @@ onShow(() => {
   flex-direction: row;
   align-items: center;
   min-height: 112rpx;
-  padding: 12rpx 0;
+  padding: 20rpx 0;
+  box-sizing: border-box;
 }
 
 .tile-icon {
   flex-shrink: 0;
-  width: 48rpx;
-  margin-right: 32rpx;
-  text-align: center;
-  font-size: 34rpx;
-  line-height: 1.4;
-  color: var(--ink);
+  width: 76rpx;
+  height: 76rpx;
+  margin-right: 24rpx;
+  border-radius: 24rpx;
+  background-color: var(--tag-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.dns-icon {
-  font-size: 36rpx;
+.tile-icon-glyph {
+  font-size: 32rpx;
+  line-height: 1;
+  color: var(--tag-ink);
 }
 
 .tile-copy {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 
 .tile-title {
+  display: block;
   font-size: 32rpx;
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: 1rpx;
+  line-height: 48rpx;
   color: var(--ink);
 }
 
 .tile-subtitle {
-  margin-top: 0;
+  display: block;
+  margin-top: 4rpx;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 32rpx;
   letter-spacing: 2.4rpx;
   color: var(--muted);
   word-break: break-all;
 }
 
 .tile-chevron {
-  flex-shrink: 0;
-  margin-left: 12rpx;
-  font-size: 42rpx;
-  font-weight: 300;
-  line-height: 1;
+  margin-left: 16rpx;
+  font-size: 36rpx;
+  line-height: 40rpx;
   color: var(--muted);
 }
 
 .about-site-text {
   display: block;
-  padding: 16rpx 0 0;
+  margin-top: 4rpx;
   font-size: 24rpx;
   line-height: 1.7;
   color: var(--muted);
@@ -392,11 +419,11 @@ onShow(() => {
 
 .dialog-mask {
   position: fixed;
-  z-index: 100;
-  left: 0;
-  right: 0;
   top: 0;
+  right: 0;
   bottom: 0;
+  left: 0;
+  z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -407,30 +434,27 @@ onShow(() => {
 .dialog {
   width: 100%;
   max-width: 640rpx;
-  padding: 40rpx 36rpx 24rpx;
-  background-color: var(--paper);
-  border: 2rpx solid var(--rule);
-  border-radius: 8rpx;
+  padding: 48rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 48rpx;
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
 }
 
 .dialog-title {
   display: block;
-  font-size: 34rpx;
-  font-weight: 600;
-  line-height: 1.5;
+  margin-bottom: 28rpx;
+  font-size: 36rpx;
+  font-weight: 700;
+  line-height: 48rpx;
   color: var(--ink);
 }
 
 .nickname-field {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin-top: 28rpx;
-  padding: 0 24rpx;
-  height: 88rpx;
-  border-radius: 4rpx;
-  background-color: var(--paper-alt);
-  border: 2rpx solid var(--rule);
+  padding: 24rpx 28rpx 16rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 32rpx;
+  background-color: var(--card-soft);
 }
 
 .nickname-field-error {
@@ -438,11 +462,11 @@ onShow(() => {
 }
 
 .nickname-input {
-  flex: 1;
-  min-width: 0;
-  height: 84rpx;
-  font-size: 28rpx;
-  line-height: 84rpx;
+  display: block;
+  width: 100%;
+  height: 56rpx;
+  font-size: 32rpx;
+  line-height: 48rpx;
   color: var(--ink);
 }
 
@@ -451,38 +475,48 @@ onShow(() => {
 }
 
 .nickname-count {
-  flex-shrink: 0;
-  margin-left: 16rpx;
-  font-size: 22rpx;
+  display: block;
+  margin-top: 8rpx;
+  text-align: right;
+  font-size: 24rpx;
+  line-height: 32rpx;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .nickname-count-over {
   color: var(--danger);
-  font-weight: 700;
 }
 
 .nickname-error {
-  margin-top: 12rpx;
+  margin-top: 16rpx;
 }
 
 .dialog-actions {
   display: flex;
   flex-direction: row;
   justify-content: flex-end;
-  margin-top: 32rpx;
+  margin-top: 28rpx;
 }
 
 .dialog-action {
-  padding: 16rpx 24rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80rpx;
+  margin-left: 16rpx;
+  padding: 0 36rpx;
+  border: 2rpx solid var(--card-border);
+  border-radius: 999rpx;
+  background-color: var(--card);
+  color: var(--accent-warm);
   font-size: 28rpx;
   font-weight: 500;
-  line-height: 1.4;
-  color: var(--muted);
+  line-height: 1.2;
 }
 
 .dialog-action.primary {
-  color: var(--accent);
+  border-color: var(--ink);
+  background-color: var(--ink);
+  color: var(--paper);
 }
 </style>
