@@ -563,7 +563,7 @@ onShareAppMessage(() => {
             </view>
           </view>
           <view class="related-list">
-            <ArticleCard v-for="(item, index) in relatedPosts" :key="item.slug" :post="item" :index="index + 1" flat />
+            <ArticleCard v-for="(item, index) in relatedPosts" :key="item.slug" :post="item" :index="index + 1" />
           </view>
         </view>
 
@@ -1034,7 +1034,7 @@ onShareAppMessage(() => {
   color: var(--muted);
 }
 
-/* 相关文章 */
+/* 相关文章：卡片由 ArticleCard 统一提供，外层只负责布局 */
 .block {
   margin-top: 8rpx;
 }
@@ -1048,14 +1048,6 @@ onShareAppMessage(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-}
-
-.related-list {
-  border-radius: 28rpx;
-  padding: 8rpx 26rpx 4rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
 }
 
 /* 评论区 */

@@ -150,7 +150,6 @@ onShow(() => {
           :post="post"
           :index="index + 1"
           :show-cover="index === 0"
-          :flat="index > 0"
         />
         <view class="list-end">
           <view class="list-end-line"></view>

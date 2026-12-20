@@ -30,11 +30,14 @@ pnpm dev:mp-weixin
 2. 真机预览、体验版、正式版前，在微信公众平台 → 开发管理 → 开发设置 → 服务器域名，把 `https://www.nognor.com` 加入 **request 合法域名**，再在合法域名开启状态下完整回归。AI 回复用 `wx.request({enableChunked:true})`/`onChunkReceived`，不依赖 WebSocket 域名。**本仓库无法验证微信公众平台上的该配置当前是否已填，也未做真机验收。**
 3. 后端变量 `WECHAT_APPID`、`WECHAT_APP_SECRET` 和数据库迁移由主仓库 `Program2026` 管理，说明见 `Program2026/docs/wechat-miniprogram.md`。AppSecret 不写入任何前端文件或聊天内容。
 
-## 已实现内容与当前验证口径（2026-12-19 晚）
+## 已实现内容与当前验证口径（2026-12-20）
+
+> **2026-12-20 更新**：用户用微信扫码打开 2026-12-19 构建的预览版后，发现文章列表只有首篇带封面卡片有背景/边框，其余文章是透明扁平行。已统一 `ArticleCard` 的卡片外观（首页、文章列表、文章详情的相关文章共用全局 `.card`），并修复详情页外层重复套卡片；修复版已用微信开发者工具最终构建复核，详情见下表“文章卡片统一”一行。`docs/verification/` 的截图与视频是本次修复前的历史归档，仅证明当时的功能；按用户要求，本轮不再重做截图摘要或录屏。
 
 | 模块 | 实现与来源 | 现状、证据与未覆盖项 |
 | --- | --- | --- |
-| 五栏 tabBar | 微信原生 tabBar：首页、文章、项目、关于、我的；图标在 `src/static/tabbar` | **开发者工具运行态通过**：5 个 tab 与项目详情/文章详情/登录页/聊天页共 8 个页面打开并截图（归档于 `docs/verification/`：`home.png`、`articles.png`、`articles-search.png`、`project.png`、`about.png`、`mine.png`、`article.png`、`ai-live.png` 等）。未真机目测 |
+| 文章卡片统一（2026-12-20） | `ArticleCard` 固定使用全局 `.card`（surface / border / 圆角 / 轻阴影），删除 `flat` 分支和三处调用参数；详情页 `.related-list` 只负责布局，不再重复套卡片；新增 `scripts/test-article-card.mjs` | **开发者工具最终构建复核通过**：首页 3 篇、文章列表 9 篇、详情相关文章 3 篇全部统一；深浅色多卡片正常，相关文章无卡套卡；9 篇文章逐篇可打开、0 运行异常。`pnpm test` 51/51、`pnpm type-check`、`pnpm build:mp-weixin` 通过。修复版未重新生成真机预览/体验版，也未再做截图或录屏归档 |
+| 五栏 tabBar | 微信原生 tabBar：首页、文章、项目、关于、我的；图标在 `src/static/tabbar` | **开发者工具运行态通过**：5 个 tab 与项目详情/文章详情/登录页/聊天页共 8 个页面打开并截图（归档于 `docs/verification/`：`home.png`、`articles.png`、`articles-search.png`、`project.png`、`about.png`、`mine.png`、`article.png`、`ai-live.png` 等，均为卡片统一修复前）。真机仅由用户扫码预览过，未做逐页真机回归 |
 | 首页 | 真实站点介绍、最近文章、AI 助手入口 | **工具目测通过**：`home.png`（414×896）。数据为真实 9 篇文章、1 个项目 |
 | 文章列表与筛选 | 标题/摘要/标签搜索、技术/旅行分类与标签 chips、结果计数、空态、清除筛选 | **工具实测通过**：文章页显示 9 篇；输入 `TypeScript` 显示“找到 1 篇匹配…的文章”和 1 张卡片（`articles-search.png`）；空结果和清除恢复在自动化脚本中走通。各标签组合未逐一点击 |
 | 文章详情 | 元数据、封面、正文、上下篇、相关文章，评论为独立区 | **工具运行态通过**：`article.png` 首屏正确；正文/代码块/表格等深层样式未全部人工逐屏核对 |
@@ -62,10 +65,11 @@ pnpm dev:mp-weixin
 - `scripts/prepare-assets.cjs` 从 Web 项目已有依赖/素材准备小程序更稳的 JPG：封面6、照片15、技术图7，共28张 JPG，另10张 tabBar PNG。生成产物随源码提交；正常构建不依赖 Web 的 `node_modules`，仅重新提取时需要同级 `Program2026`。
 - `src/data/site.ts`、`src/data/projects.ts` 取自 Web 的真实站点/项目材料（1 个项目）。文章内站内链接可跳小程序页面，外链与锚点走复制/说明，不强行导航外站或打开 web-view。
 
-## 验证记录（2026-12-19，Windows）
+## 验证记录（2026-12-19 至 2026-12-20，Windows）
 
 ```text
 pnpm test
+  PASS 4/4 test-article-card 统一卡片 class、页面不传 flat、相关文章外层不重复套卡片（2026-12-20 新增）
   PASS 23/23 test-sse      自写 UTF-8 增量解码、SSE 分片/换行/[DONE]/错误/中止
   PASS 18/18 test-ai       AI 请求契约、校验、流式/兜底/错误（wx.request 为模拟）
   PASS 6/6 test-markdown   Markdown 解析、安全过滤、9 篇真实语料
@@ -73,11 +77,13 @@ pnpm type-check            通过（vue-tsc --noEmit）
 pnpm build:mp-weixin       通过，输出 dist/build/mp-weixin
 ```
 
+2026-12-20 卡片统一复验：`pnpm test` **51/51**、`pnpm type-check`、`pnpm build:mp-weixin` 通过；在微信开发者工具中加载最终构建，复核浅色/深色下首页、文章列表、文章详情的多张卡片，搜索结果/空态/清除与主题切换仍正常，逐篇打开全部 9 篇文章无运行时异常。新增测试是源码契约检查，不是视觉快照；视觉结论来自最终构建的开发者工具运行态，未新增归档截图或视频。
+
 后端最终复跑：`pnpm test:api` **9 项通过 / 0 失败**（本机 mock 微信/数据库，不同于真微信）；`pnpm typecheck` 通过。真实生产端到端以本 README 上表与截图为准。Node 直接跑 `.ts` 的 `ExperimentalWarning`/`MODULE_TYPELESS_PACKAGE_JSON` 是运行方式警告，不是失败。
 
 ### 尚未验证 / 真机前必须确认
 
-1. **真机与平台**：没有用手机扫码预览，也没有体验版/正式版上传审核；`request` 合法域名、隐私保护指引、类目与手机端登录是否通过均需所有者在微信公众平台确认。工具 `urlCheck:false` 不代表真机通过。
+1. **真机与平台**：用户在 2026-12-20 用微信扫码打开过预览版并看到了真机文章页（当时构建仍存在卡片外观不一致）。本次修复后只在开发者工具复核，没有重新生成真机预览，也没有体验版/正式版上传审核；修复版的真机卡片、登录/评论/AI 全链路与平台合规项仍需所有者复核。工具 `urlCheck:false` 不代表真机全部通过。
 2. **AI 增量流**：真实线上 AI 完整回答已显示，但开发者工具自动化中未能证明每个 chunk 触发 `onChunkReceived`；逐字、停止、移动网络/弱网需真机看。SSE 单测只验证解析和请求逻辑。
 3. **原生交互细节**：昵称键盘的微信昵称快捷填入、长昵称换行、真实手指确认“删除”、代码复制/图片预览/表格滚动、剪贴板外链提示在真机上的体验未逐一验收。删除确认 UI 已显示截图，确认回调分支通过 mock 布尔结果 + 真实 DELETE 验证。
 4. **原生外观**：深色切换/持久化/工具截图已过；不同 iOS/Android 的安全区、字体、系统深色跟随、原生 tabBar 颜色仍需真机确认。

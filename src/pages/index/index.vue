@@ -129,7 +129,7 @@ onShow(() => {
         <text class="section-more" hover-class="link-hover" @tap="goArticles">全部文章 →</text>
       </view>
       <ArticleCard :post="featuredPost" :index="1" :show-cover="true" />
-      <ArticleCard v-for="(post, index) in moreRecent" :key="post.slug" :post="post" :index="index + 2" :flat="true" />
+      <ArticleCard v-for="(post, index) in moreRecent" :key="post.slug" :post="post" :index="index + 2" />
     </view>
 
     <!-- 站点简介 -->

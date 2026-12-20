@@ -7,9 +7,8 @@ const props = withDefaults(
     post: Post;
     index?: number;
     showCover?: boolean;
-    flat?: boolean;
   }>(),
-  { index: 0, showCover: false, flat: false },
+  { index: 0, showCover: false },
 );
 
 const displayDate = computed(() => props.post.date.replace(/-/g, '.'));
@@ -27,7 +26,7 @@ function open(): void {
 </script>
 
 <template>
-  <view :class="['article-card', flat ? 'article-flat' : '', showCover ? 'article-with-cover' : '']" hover-class="article-hover" @tap="open">
+  <view :class="['article-card', 'card', showCover ? 'article-with-cover' : '']" hover-class="article-hover" @tap="open">
     <image v-if="showCover && post.cover" class="article-cover" :src="post.cover" mode="aspectFill" lazy-load />
     <view class="article-body">
       <view class="article-top">
@@ -52,25 +51,6 @@ function open(): void {
   position: relative;
   margin-bottom: 24rpx;
   overflow: hidden;
-  border-radius: 28rpx;
-  background-color: var(--surface);
-  border: 2rpx solid var(--line-soft);
-  box-shadow: var(--shadow-soft);
-}
-
-.article-flat {
-  background-color: transparent;
-  box-shadow: none;
-  border-color: transparent;
-  border-radius: 0;
-  padding-bottom: 24rpx;
-  margin-bottom: 8rpx;
-  border-bottom: 2rpx solid var(--line-soft);
-}
-
-.article-flat:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
 }
 
 .article-hover {
@@ -86,10 +66,6 @@ function open(): void {
 
 .article-body {
   padding: 28rpx 30rpx 26rpx;
-}
-
-.article-flat .article-body {
-  padding: 12rpx 4rpx 12rpx;
 }
 
 .article-top {
@@ -135,10 +111,6 @@ function open(): void {
   line-height: 1.48;
   color: var(--ink);
   letter-spacing: 0.4rpx;
-}
-
-.article-flat .article-title {
-  font-size: 36rpx;
 }
 
 .article-with-cover .article-title {

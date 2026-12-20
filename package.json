@@ -10,7 +10,7 @@
     "test:sse": "node scripts/test-sse.mjs",
     "test:ai": "node scripts/test-ai.mjs",
     "test:markdown": "node scripts/test-markdown.mjs",
-    "test": "node scripts/test-sse.mjs && node scripts/test-ai.mjs && node scripts/test-markdown.mjs"
+    "test": "node scripts/test-article-card.mjs && node scripts/test-sse.mjs && node scripts/test-ai.mjs && node scripts/test-markdown.mjs"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-5030920261208003",
